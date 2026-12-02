@@ -274,9 +274,11 @@
               {/each}
             </ul>
 
-            <div class="flex items-center gap-2 rounded-lg bg-muted px-3.5 py-2.5 text-xs text-muted-foreground">
-              <Database class="size-4 shrink-0 text-primary" strokeWidth={1.75} aria-hidden="true" />
-              <span class="truncate">supabase/migrations/20261203000001_initial_cms_spmb.sql</span>
+            <div class="flex min-w-0 items-start gap-2 rounded-lg bg-muted px-3.5 py-2.5 text-xs text-muted-foreground">
+              <Database class="mt-0.5 size-4 shrink-0 text-primary" strokeWidth={1.75} aria-hidden="true" />
+              <code class="min-w-0 break-all">
+                supabase/migrations/20261203000001_initial_cms_spmb.sql
+              </code>
             </div>
           </CardContent>
         </Card>

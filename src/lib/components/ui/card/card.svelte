@@ -12,7 +12,7 @@
 </script>
 
 <div
-  class={cn('rounded-xl border border-border bg-card text-card-foreground', className)}
+  class={cn('min-w-0 rounded-xl border border-border bg-card text-card-foreground', className)}
   {...restProps}
 >
   {@render children?.()}
