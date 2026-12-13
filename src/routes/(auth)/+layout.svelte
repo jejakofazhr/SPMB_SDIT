@@ -20,11 +20,14 @@
         href="/"
         class="inline-flex items-center gap-3 rounded-lg text-white transition-opacity hover:opacity-90"
       >
-        <span
-          class="flex size-10 items-center justify-center rounded-xl bg-primary text-xs font-bold tracking-wide text-white"
-        >
-          [LOGO]
-        </span>
+        <img
+          src={SCHOOL_IDENTITY.logoUrl}
+          alt={`Logo ${SCHOOL_IDENTITY.name}`}
+          width="44"
+          height="44"
+          decoding="async"
+          class="size-11 shrink-0 rounded-xl bg-white object-contain p-1"
+        />
         <div>
           <p class="font-display text-sm font-bold leading-tight text-white">
             {SCHOOL_IDENTITY.name}
@@ -73,11 +76,14 @@
   <div class="flex min-h-screen flex-col">
     <header class="flex items-center justify-between border-b border-border bg-background px-4 py-3.5 sm:px-6 lg:hidden">
       <a href="/" class="inline-flex items-center gap-2.5">
-        <span
-          class="flex size-9 items-center justify-center rounded-lg bg-primary text-[11px] font-bold text-white"
-        >
-          [LOGO]
-        </span>
+        <img
+          src={SCHOOL_IDENTITY.logoUrl}
+          alt={`Logo ${SCHOOL_IDENTITY.name}`}
+          width="36"
+          height="36"
+          decoding="async"
+          class="size-9 shrink-0 rounded-lg border border-border/80 bg-white object-contain p-0.5"
+        />
         <span class="font-display text-sm font-bold text-foreground">
           {SCHOOL_IDENTITY.shortName}
         </span>

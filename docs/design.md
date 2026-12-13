@@ -1,4 +1,4 @@
-# DESIGN_SYSTEM.md — Portal Sekolah & SPMB (Emerald Academic)
+# design.md — Portal Sekolah & SPMB (Emerald Academic)
 
 Dokumen ini menjadi sumber kebenaran tunggal (*Single Source of Truth*) untuk tampilan antarmuka **Portal Profil Sekolah**, **Portal Pendaftar SPMB**, dan **Admin Dashboard** berbasis **SvelteKit (Svelte 5)**, **Tailwind CSS v4**, **shadcn-svelte**, dan **Lucide Icons**.
 
@@ -79,8 +79,8 @@ Dokumen ini menjadi sumber kebenaran tunggal (*Single Source of Truth*) untuk ta
 }
 
 @theme inline {
-  --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Poppins", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Poppins", ui-sans-serif, system-ui, sans-serif;
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -136,7 +136,7 @@ Dokumen ini menjadi sumber kebenaran tunggal (*Single Source of Truth*) untuk ta
 ## 3. Tipografi, Spasi & Ikonografi
 
 ### Skala Tipografi
-Muat Google Fonts `Plus Jakarta Sans` (600, 700, 800) dan `Inter` (400, 500, 600) pada `src/app.html`.
+Muat Poppins lokal melalui `@fontsource/poppins` di `src/routes/+layout.svelte` dengan bobot 400, 500, 600, 700 dan 800.
 
 | Peran | Kelas Tailwind Standar | Penggunaan |
 | :--- | :--- | :--- |
@@ -148,7 +148,7 @@ Muat Google Fonts `Plus Jakarta Sans` (600, 700, 800) dan `Inter` (400, 500, 600
 | **Body** | `text-[15px] leading-relaxed text-muted-foreground` | Paragraf sambutan, deskripsi, isi artikel |
 | **Meta / Caption** | `text-xs font-medium text-muted-foreground tabular-nums` | Tanggal terbit, kuota, ukuran file, *timestamp* |
 
-### Grid, Spasi & Ikon (`lucide-svelte`)
+### Grid, Spasi & Ikon (`@lucide/svelte`)
 * **Container Publik:** `mx-auto max-w-7xl px-4 sm:px-6 lg:px-8` dengan jarak vertikal antar *section* `py-16 lg:py-20`.
 * **Container Wizard SPMB:** `mx-auto max-w-4xl px-4 py-10`.
 * **Admin Shell:** *Sidebar* `w-64` (dapat diciutkan ke `w-16`), *Topbar* `h-16`, kanvas konten `bg-muted p-6`.
@@ -351,6 +351,6 @@ cta: 'bg-accent text-accent-foreground font-semibold hover:bg-[var(--accent-hove
    ```bash
    npx shadcn-svelte@latest add button card badge input label textarea select dialog sheet tabs table dropdown-menu skeleton separator sonner command
    ```
-3. Pasang ikon: `npm install lucide-svelte`.
+3. Pasang ikon: `npm install @lucide/svelte`.
 4. Implementasikan `src/app.css`, `src/lib/config/status-registry.ts`, dan `src/lib/utils/format.ts`.
 5. Bangun halaman pratinjau internal `/design-system` (aktif hanya saat `dev`) untuk memverifikasi seluruh komponen Layer 1 & Layer 2 sebelum membangun halaman produksi.

@@ -38,3 +38,12 @@ export function buildWhatsAppUrl(phone: string, message: string): string {
   const normalized = phone.replace(/\D/g, '').replace(/^0/, '62');
   return `https://wa.me/${normalized}?text=${encodeURIComponent(message)}`;
 }
+
+
+const spmbScheduleFormatter = new Intl.DateTimeFormat('id-ID', {
+  dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Jakarta'
+});
+
+export function formatSpmbSchedule(value: string): string {
+  return spmbScheduleFormatter.format(new Date(value)) + ' WIB';
+}

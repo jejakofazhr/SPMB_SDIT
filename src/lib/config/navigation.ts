@@ -18,7 +18,8 @@ export interface AdminNavGroup {
 export const SCHOOL_IDENTITY = {
   name: 'SDIT Insan Mulia Banyumas',
   shortName: 'SDIT Insan Mulia',
-  portalLabel: 'Portal Sekolah & SPMB Daring'
+  portalLabel: 'Portal Sekolah & SPMB Daring',
+  logoUrl: '/logo-sdit.png'
 } as const;
 
 export const PUBLIC_NAV_ITEMS: NavItem[] = [
@@ -28,7 +29,7 @@ export const PUBLIC_NAV_ITEMS: NavItem[] = [
   { label: 'Berita', href: '/berita', icon: 'newspaper', milestone: 2 },
   { label: 'Agenda', href: '/agendas', icon: 'calendar-days', milestone: 2 },
   { label: 'Unduhan', href: '/unduhan', icon: 'file-down', milestone: 2 },
-  { label: 'Info SPMB', href: '/spmb', icon: 'graduation-cap', milestone: 3 }
+  { label: 'Info SPMB', href: '/spmb', icon: 'graduation-cap', milestone: 2 }
 ];
 
 // Single source of truth for the 10-item grouped Admin sidebar from Page 12 of DesignSystem.figcraft.
