@@ -24,18 +24,15 @@
   <title>Masuk Portal | {SCHOOL_IDENTITY.name}</title>
 </svelte:head>
 
-<Card class="shadow-sm">
-  <CardHeader class="space-y-1.5">
-    <p class="text-xs font-semibold uppercase tracking-[0.08em] text-primary">
-      Autentikasi Pengguna
-    </p>
-    <CardTitle as="h1" class="text-2xl text-foreground">Masuk ke Portal</CardTitle>
+<Card class="rounded-2xl shadow-sm">
+  <CardHeader class="space-y-2 p-6 pb-4 sm:px-8 sm:pt-8">
+    <CardTitle as="h1" class="text-2xl text-foreground">Masuk ke portal sekolah</CardTitle>
     <CardDescription>
-      Gunakan akun orang tua/calon siswa, editor, verifikator, atau admin sekolah.
+      Gunakan email dan kata sandi akun sekolah Anda.
     </CardDescription>
   </CardHeader>
 
-  <CardContent class="space-y-5">
+  <CardContent class="space-y-6 px-6 pb-6 sm:px-8 sm:pb-8">
     {#if !data.supabaseConfigured}
       <Alert variant="warning" title="Mode fondasi lokal aktif">
         Kredensial Supabase belum diatur pada file <code>.env</code>. Validasi formulir tetap aktif
@@ -71,7 +68,7 @@
           await update();
         };
       }}
-      class="space-y-4"
+      class="space-y-5"
     >
       {#if data.next}
         <input type="hidden" name="next" value={data.next} />
@@ -85,6 +82,7 @@
           type="email"
           autocomplete="email"
           placeholder="email@contoh.com"
+          class="min-h-12 text-base"
           value={form?.email ?? ''}
           aria-invalid={Boolean(form?.fieldErrors?.email)}
           aria-describedby={form?.fieldErrors?.email ? 'login-email-error' : undefined}
@@ -115,7 +113,7 @@
             type={showPassword ? 'text' : 'password'}
             autocomplete="current-password"
             placeholder="Masukkan kata sandi"
-            class="pr-12"
+            class="min-h-12 pr-12 text-base"
             aria-invalid={Boolean(form?.fieldErrors?.password)}
             aria-describedby={form?.fieldErrors?.password ? 'login-password-error' : undefined}
             required
@@ -127,7 +125,7 @@
             }}
             aria-label={showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
             aria-pressed={showPassword}
-            class="absolute right-1 top-1/2 inline-flex size-9 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+            class="absolute right-1 top-1/2 inline-flex size-11 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
           >
             {#if showPassword}
               <EyeOff class="size-4" strokeWidth={1.75} aria-hidden="true" />
@@ -144,7 +142,7 @@
         {/if}
       </div>
 
-      <Button type="submit" class="w-full" disabled={submitting}>
+      <Button type="submit" class="min-h-12 w-full rounded-xl" disabled={submitting}>
         <LogIn class="size-4" strokeWidth={1.75} aria-hidden="true" />
         {submitting ? 'Memeriksa akun...' : 'Masuk Portal'}
       </Button>

@@ -38,6 +38,10 @@
   --brand-forest-deep: #022c22;
   --brand-band-from: #065f46;
   --brand-band-to: #0a362c;
+  --workspace: #eff3f1;
+  --feature-surface: linear-gradient(135deg, #102820, #194637);
+  --feature-foreground: #f4fff9;
+  --feature-muted: #b9d9ca;
 
   --sidebar: #0a362c;
   --sidebar-foreground: #ecfdf5;
@@ -77,6 +81,9 @@
   --color-ring: var(--ring);
   --color-brand-forest: var(--brand-forest);
   --color-brand-forest-deep: var(--brand-forest-deep);
+  --color-workspace: var(--workspace);
+  --color-feature-foreground: var(--feature-foreground);
+  --color-feature-muted: var(--feature-muted);
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-muted: var(--sidebar-muted);

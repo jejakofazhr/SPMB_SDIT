@@ -120,13 +120,19 @@
   <title>Ringkasan Admin | {SCHOOL_IDENTITY.name}</title>
 </svelte:head>
 
-<div class="mx-auto max-w-6xl space-y-8">
-  <SectionHeader
-    eyebrow="Panel Admin Terpadu"
-    headingLevel="h1"
-    title="Ringkasan Pengelolaan Sekolah"
-    subtitle={`Masuk sebagai ${data.profile?.full_name || data.user?.email || 'Staf'} (${role}). Tekan Ctrl+K untuk pencarian cepat lintas modul.`}
-  />
+<div class="mx-auto max-w-7xl space-y-6">
+  <div class="flex flex-wrap items-end justify-between gap-5">
+    <SectionHeader
+      headingLevel="h1"
+      title="Ringkasan sekolah"
+      subtitle={data.year ? `Tahun ajaran ${data.year.name}` : SCHOOL_IDENTITY.name}
+    />
+    {#if canViewSpmb}
+      <div class="rounded-xl border bg-card p-2.5 shadow-xs">
+        <YearFilter years={data.years} year={data.year} />
+      </div>
+    {/if}
+  </div>
 
   {#if denied}
     <Alert variant="warning" title="Akses rute dibatasi">
@@ -134,45 +140,66 @@
     </Alert>
   {/if}
 
-  {#if canViewSpmb}
-    <YearFilter years={data.years} year={data.year} />
-  {/if}
-  <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-    <StatCard
-      label="Kuota Terpakai"
-      value={data.year
-        ? `${formatNumberID(data.occupied)}/${formatNumberID(data.year.total_quota)}`
-        : formatNumberID(data.occupied)}
-      progress={quotaProgress}
-      icon={ClipboardCheck}
-      hint={data.year ? `${formatNumberID(data.counts.totalRegistrations)} pendaftar · ${data.year.name}` : 'Belum ada TA aktif'}
-    />
+  <div class="grid gap-4 sm:grid-cols-2 {canViewSpmb ? 'xl:grid-cols-[1.6fr_repeat(3,minmax(0,1fr))]' : ''}">
+    {#if canViewSpmb}
+      <Card class="rounded-2xl border-brand-forest-deep bg-(image:--feature-surface) text-feature-foreground shadow-md sm:col-span-2 xl:col-span-1">
+        <CardHeader class="flex flex-row items-start justify-between gap-2 pb-3">
+          <CardTitle as="h2" class="text-sm font-medium text-feature-muted">Kuota pendaftaran</CardTitle>
+          <div class="grid size-10 shrink-0 place-items-center rounded-xl bg-white/10 text-amber-200">
+            <ClipboardCheck class="size-5" aria-hidden="true" />
+          </div>
+        </CardHeader>
+        <CardContent class="space-y-3">
+          <p class="text-4xl font-semibold tracking-tight tabular-nums">
+            {formatNumberID(data.occupied)}
+            {#if data.year}<span class="text-base text-feature-muted">/ {formatNumberID(data.year.total_quota)} kursi</span>{/if}
+          </p>
+          {#if quotaProgress !== undefined}
+            <div class="flex items-center justify-between gap-3 text-xs text-feature-muted">
+              <span>Kursi terpakai</span>
+              <span class="font-semibold tabular-nums">{quotaProgress}%</span>
+            </div>
+            <div class="h-2 overflow-hidden rounded-full bg-white/20" role="progressbar"
+              aria-label="Kuota pendaftaran terpakai" aria-valuenow={quotaProgress} aria-valuemin={0} aria-valuemax={100}>
+              <div class="h-full rounded-full bg-emerald-300" style:width={quotaProgress + '%'}></div>
+            </div>
+          {:else}
+            <p class="text-sm text-feature-muted">Belum ada tahun ajaran yang dipilih.</p>
+          {/if}
+        </CardContent>
+      </Card>
+    {/if}
+    {#if canViewSpmb}
     <StatCard
       label="Antrean Verifikasi"
       value={formatNumberID(data.pendingCount)}
       icon={Clock}
       hint="Menunggu pemeriksaan berkas"
+      class="rounded-2xl shadow-xs"
     />
+    {/if}
     <StatCard
       label="Berita Dipublikasikan"
       value={formatNumberID(data.counts.publishedPosts)}
       icon={Newspaper}
-      hint="Artikel aktif pada /berita"
+      hint="Tayang di situs sekolah"
+      class="rounded-2xl shadow-xs"
     />
     <StatCard
       label="Agenda Aktif"
       value={formatNumberID(data.counts.upcomingAgendas)}
       icon={CalendarDays}
+      class="rounded-2xl shadow-xs"
       hint={`Guru aktif: ${formatNumberID(data.counts.activeStaff)} · PDF: ${formatNumberID(data.counts.activeDownloads)}`}
     />
   </div>
 
   {#if canViewSpmb}
     <div class="grid gap-6 lg:grid-cols-[1.25fr_1fr]">
-      <Card>
+      <Card class="rounded-2xl shadow-xs">
         <CardHeader>
           <CardTitle>Tren Pendaftaran Harian (14 Hari Terakhir)</CardTitle>
-          <CardDescription>Jumlah pendaftaran baru per hari langsung dari tabel <code>registrations</code>.</CardDescription>
+          <CardDescription>Jumlah pendaftar baru setiap hari.</CardDescription>
         </CardHeader>
         <CardContent>
           <div class="flex h-44 items-end gap-1.5 pt-4" role="img" aria-label="Grafik tren pendaftaran 14 hari terakhir">
@@ -200,7 +227,7 @@
         </CardContent>
       </Card>
 
-      <Card>
+      <Card class="rounded-2xl shadow-xs">
         <CardHeader class="flex flex-row items-center justify-between gap-2">
           <div>
             <CardTitle>Antrean Verifikasi Prioritas</CardTitle>
@@ -215,7 +242,7 @@
             {#each data.pendingQueue as reg}
               <a
                 href={`/admin/spmb/pendaftar/${reg.id}?year=${data.year?.id}`}
-                class="flex items-center justify-between gap-3 rounded-xl border border-border p-3 transition-colors hover:border-primary hover:bg-muted/40"
+                class="flex items-center justify-between gap-3 rounded-xl border border-border bg-muted/60 p-3 transition-colors hover:border-primary hover:bg-muted"
               >
                 <div class="min-w-0">
                   <p class="truncate font-display text-sm font-bold text-foreground">
@@ -246,7 +273,7 @@
       {#each quickModules as mod}
         {@const Icon = mod.icon}
         <a href={mod.href} class="group block">
-          <Card class="h-full transition-colors group-hover:border-primary">
+          <Card class="h-full rounded-2xl shadow-xs transition-colors group-hover:border-primary">
             <CardHeader class="pb-2">
               <div class="mb-2 flex size-10 items-center justify-center rounded-xl bg-secondary text-primary">
                 <Icon class="size-5" strokeWidth={1.75} aria-hidden="true" />

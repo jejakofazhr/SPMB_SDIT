@@ -41,12 +41,68 @@
   }
 </script>
 
+{#snippet adminNav(label: string)}
+  <nav aria-label={label} class="space-y-5">
+    {#each navGroups as group}
+      <div class="space-y-1.5">
+        <p class="px-2.5 text-[11px] font-bold uppercase tracking-[0.08em] text-muted-foreground">
+          {group.label}
+        </p>
+        <ul class="space-y-1">
+          {#each group.items as item}
+            {@const active = isNavActive(item.href)}
+            <li>
+              {#if item.milestone <= 3}
+                <a
+                  href={navHref(item.href)}
+                  onclick={() => (sidebarOpen = false)}
+                  aria-current={active ? 'page' : undefined}
+                  class={`flex min-h-11 items-center justify-between gap-2 rounded-lg px-2.5 text-sm font-medium transition-colors ${
+                    active
+                      ? 'bg-secondary font-semibold text-secondary-foreground ring-1 ring-inset ring-primary/20'
+                      : 'text-card-foreground hover:bg-muted'
+                  }`}
+                >
+                  <span class="truncate">{item.label}</span>
+                  {#if item.badge}
+                    <span class="shrink-0 rounded-full bg-accent px-2 py-0.5 text-[10px] font-bold text-accent-foreground">
+                      {item.badge}
+                    </span>
+                  {/if}
+                </a>
+              {:else}
+                <div
+                  class="flex min-h-11 items-center justify-between gap-2 rounded-lg px-2.5 text-sm text-muted-foreground"
+                >
+                  <span class="truncate">{item.label}</span>
+                  <span class="shrink-0 rounded-full border border-border px-2 py-0.5 text-[10px] font-semibold">
+                    Tahap M{item.milestone}
+                  </span>
+                </div>
+              {/if}
+            </li>
+          {/each}
+        </ul>
+      </div>
+    {/each}
+  </nav>
+{/snippet}
+
+{#snippet logoutForm()}
+  <form method="POST" action="/auth/logout">
+    <Button type="submit" variant="outline" size="sm" class="w-full">
+      <LogOut class="size-3.5" strokeWidth={1.75} aria-hidden="true" />
+      Keluar
+    </Button>
+  </form>
+{/snippet}
+
 <svelte:window onkeydown={handleWindowKeydown} />
 
-<div class="min-h-screen bg-muted lg:grid lg:grid-cols-[264px_1fr]">
-  <aside class="hidden flex-col justify-between bg-[#0a362c] p-5 text-emerald-50 lg:sticky lg:top-0 lg:flex lg:h-screen lg:overflow-y-auto">
+<div class="min-h-screen bg-workspace lg:grid lg:grid-cols-[248px_minmax(0,1fr)]">
+  <aside class="hidden flex-col justify-between border-r border-border bg-card p-4 text-card-foreground lg:sticky lg:top-0 lg:flex lg:h-screen lg:overflow-y-auto">
     <div class="space-y-6">
-      <div class="flex items-center gap-3 border-b border-white/15 pb-4">
+      <div class="flex items-center gap-3 border-b border-border pb-4">
         <img
           src={SCHOOL_IDENTITY.logoUrl}
           alt={`Logo ${SCHOOL_IDENTITY.name}`}
@@ -56,75 +112,29 @@
           class="size-10 shrink-0 rounded-xl bg-white object-contain p-1"
         />
         <div class="min-w-0">
-          <p class="truncate font-display text-sm font-bold text-white">
+          <p class="truncate font-display text-sm font-bold text-card-foreground">
             {SCHOOL_IDENTITY.shortName}
           </p>
-          <p class="truncate text-xs text-emerald-200/80">Panel Admin Terpadu</p>
+          <p class="truncate text-xs text-muted-foreground">Panel Admin Terpadu</p>
         </div>
       </div>
 
-      <nav aria-label="Sidebar Admin" class="space-y-5">
-        {#each navGroups as group}
-          <div class="space-y-1.5">
-            <p class="px-2.5 text-[11px] font-bold uppercase tracking-[0.08em] text-emerald-300/80">
-              {group.label}
-            </p>
-            <ul class="space-y-1">
-              {#each group.items as item}
-                <li>
-                  {#if item.milestone <= 3}
-                    <a
-                      href={navHref(item.href)}
-                      aria-current={isNavActive(item.href) ? 'page' : undefined}
-                      class={`flex min-h-10 items-center justify-between gap-2 rounded-lg px-2.5 text-sm font-medium transition-colors ${
-                        isNavActive(item.href)
-                          ? 'bg-primary text-white shadow-xs'
-                          : 'text-emerald-100/90 hover:bg-white/10'
-                      }`}
-                    >
-                      <span class="truncate">{item.label}</span>
-                      {#if item.badge}
-                        <span class="shrink-0 rounded-full bg-accent px-2 py-0.5 text-[10px] font-bold text-accent-foreground">
-                          {item.badge}
-                        </span>
-                      {/if}
-                    </a>
-                  {:else}
-                    <div
-                      class="flex min-h-10 items-center justify-between gap-2 rounded-lg px-2.5 text-sm text-emerald-200/55"
-                    >
-                      <span class="truncate">{item.label}</span>
-                      <span class="shrink-0 rounded-full border border-white/15 px-2 py-0.5 text-[10px] font-semibold">
-                        Tahap M{item.milestone}
-                      </span>
-                    </div>
-                  {/if}
-                </li>
-              {/each}
-            </ul>
-          </div>
-        {/each}
-      </nav>
+      {@render adminNav("Sidebar Admin")}
     </div>
 
-    <div class="mt-6 space-y-3 border-t border-white/15 pt-4">
-      <div class="rounded-xl bg-white/10 p-3">
-        <p class="truncate text-sm font-semibold text-white">
+    <div class="mt-6 space-y-3 border-t border-border pt-4">
+      <div class="rounded-xl bg-muted p-3">
+        <p class="truncate text-sm font-semibold text-card-foreground">
           {data.profile?.full_name || data.user?.email || 'Staf Sekolah'}
         </p>
-        <p class="text-xs text-emerald-200/80">{roleMeta.label}</p>
+        <p class="text-xs text-muted-foreground">{roleMeta.label}</p>
       </div>
       <div class="grid grid-cols-2 gap-2">
-        <Button href="/" variant="glass-outline" size="sm">
+        <Button href="/" variant="outline" size="sm">
           <ExternalLink class="size-3.5" strokeWidth={1.75} aria-hidden="true" />
           Publik
         </Button>
-        <form method="POST" action="/auth/logout">
-          <Button type="submit" variant="glass-outline" size="sm" class="w-full">
-            <LogOut class="size-3.5" strokeWidth={1.75} aria-hidden="true" />
-            Keluar
-          </Button>
-        </form>
+        {@render logoutForm()}
       </div>
     </div>
   </aside>
@@ -180,45 +190,12 @@
     </header>
 
     {#if sidebarOpen}
-      <div class="border-b border-border bg-[#0a362c] p-4 text-emerald-50 lg:hidden">
-        <nav aria-label="Sidebar Admin Mobile" class="space-y-4">
-          {#each navGroups as group}
-            <div class="space-y-1">
-              <p class="text-[11px] font-bold uppercase tracking-[0.08em] text-emerald-300/80">
-                {group.label}
-              </p>
-              {#each group.items as item}
-                {#if item.milestone <= 3}
-                  <a
-                    href={navHref(item.href)}
-                    onclick={() => {
-                      sidebarOpen = false;
-                    }}
-                    class={`flex min-h-10 items-center rounded-lg px-3 text-sm font-semibold ${
-                      isNavActive(item.href)
-                        ? 'bg-primary text-white'
-                        : 'text-emerald-100 hover:bg-white/10'
-                    }`}
-                  >
-                    {item.label}
-                  </a>
-                {:else}
-                  <div class="flex min-h-9 items-center justify-between px-3 text-xs text-emerald-200/60">
-                    <span>{item.label}</span>
-                    <span>Tahap M{item.milestone}</span>
-                  </div>
-                {/if}
-              {/each}
-            </div>
-          {/each}
-        </nav>
+      <div class="border-b border-border bg-card p-4 text-card-foreground lg:hidden">
+        {@render adminNav("Sidebar Admin Mobile")}
 
-        <form method="POST" action="/auth/logout" class="mt-4 border-t border-white/15 pt-3">
-          <Button type="submit" variant="glass-outline" size="sm" class="w-full">
-            <LogOut class="size-4" strokeWidth={1.75} aria-hidden="true" />
-            Keluar
-          </Button>
-        </form>
+        <div class="mt-4 border-t border-border pt-3">
+          {@render logoutForm()}
+        </div>
       </div>
     {/if}
 
