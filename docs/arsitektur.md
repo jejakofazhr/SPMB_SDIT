@@ -8,7 +8,7 @@ Dokumen ini menjelaskan cetak biru teknis untuk membangun **Portal Profil Sekola
 
 | Lapisan | Teknologi | Alasan Pemilihan |
 | :--- | :--- | :--- |
-| **Framework & UI** | SvelteKit (Svelte 5), TypeScript, Tailwind CSS v4, `shadcn-svelte`, `lucide-svelte` | Performa tinggi, SSR bawaan untuk SEO profil sekolah, dan ekosistem komponen yang konsisten dengan `DESIGN_SYSTEM.md`. |
+| **Framework & UI** | SvelteKit (Svelte 5), TypeScript, Tailwind CSS v4, `shadcn-svelte`, `@lucide/svelte` | Performa tinggi, SSR bawaan untuk SEO profil sekolah, dan ekosistem komponen yang konsisten dengan `design.md`. |
 | **Database** | Supabase (PostgreSQL) | Relasional penuh untuk data CMS dan SPMB, dilengkapi **Row Level Security (RLS)** langsung di level database. |
 | **Auth & Session** | Supabase Auth + `@supabase/ssr` | Manajemen sesi berbasis *HTTP-only cookies* yang aman untuk SSR SvelteKit, mendukung *email verification* & *reset password*. |
 | **File Storage** | Supabase Storage | Pemisahan tegas antara *Public Bucket* (aset CMS) dan *Private Bucket* (dokumen sensitif SPMB via *Signed URL*). |
@@ -26,7 +26,7 @@ Menggunakan **Route Groups** SvelteKit (`(public)`, `(auth)`, `(spmb)`, `(admin)
 ```text
 src/
 ├── hooks.server.ts                 # Inisialisasi Supabase SSR Client & Auth Guard global
-├── app.css                         # Design Tokens Emerald Academic (DESIGN_SYSTEM.md)
+├── app.css                         # Design Tokens Emerald Academic (design.md)
 ├── lib/
 │   ├── config/
 │   │   ├── navigation.ts           # Menu publik & sidebar admin (Single Source of Truth)
@@ -71,7 +71,7 @@ src/
     ├── (spmb)/                     # Guard: Role `student`
     │   └── portal/
     │       ├── +page.svelte        # Dashboard Status Tracker & Unduh Bukti PDF
-    │       └── daftar/             # Multi-Step Registration Wizard (Create & Revisi)
+    │       └── daftar/             # Multi-Step Registration Wizard (draf dan pengiriman awal)
     ├── (admin)/                    # Guard: Role `editor`, `verifier`, `admin`
     │   └── admin/
     │       ├── +layout.svelte      # AdminShell + Sidebar + Command Palette (Ctrl+K)
@@ -107,23 +107,23 @@ Seluruh tabel menggunakan `uuid` sebagai *primary key* dan dilengkapi `created_a
 * **`extracurriculars`**: `id`, `name`, `icon_name`, `schedule`, `coach_name`, `description`, `image_url`.
 * **`galleries`**: `id`, `type (photo | video)`, `title`, `description`, `media_url` *(URL foto atau embed YouTube)*, `thumbnail_url`, `album_name`, `taken_at`.
 * **`testimonials`**: `id`, `author_name`, `author_role (Alumni | Orang Tua | Siswa)`, `rating (1-5)`, `quote`, `is_published`.
-* **`media_library`**: `id`, `file_name`, `storage_path`, `public_url`, `mime_type`, `size_bytes`, `uploaded_by (FK -> profiles)`.
+* **`media_library`**: `id`, `file_name`, `storage_path`, `public_url`, `mime_type`, `file_size`, `uploaded_by (FK -> profiles)`.
 
 ### C. Domain SPMB (Penerimaan Murid Baru)
-* **`academic_years`**: `id`, `name (mis. "2026/2027")`, `is_active (boolean)`, `total_quota (int)`.
-* **`registration_waves`**: `id`, `academic_year_id (FK)`, `name (mis. "Gelombang 1")`, `start_date`, `end_date`, `quota (int)`, `is_open (boolean)`.
+* **`academic_years`**: `id`, `name (mis. "2026/2027")`, `is_active (boolean)`, `archived_at`, `total_quota (int)`.
+* **`registration_waves`**: `id`, `academic_year_id (FK)`, `name (mis. "Gelombang 1")`, `start_at`, `end_at`, `quota (int)`, `is_active (boolean)`.
 * **`registrations`**:
   * `id`, `registration_number (unique, mis. "SPMB-2026-0001")`, `user_id (FK -> profiles)`, `wave_id (FK -> registration_waves)`.
   * `track (enum: reguler | prestasi | afirmasi | zonasi)`.
-  * `status (enum: draft | submitted | pending_verification | revision_needed | verified | accepted | rejected)`.
-  * `student_data (jsonb)` *(biodata lengkap tervalidasi Zod)*, `parent_data (jsonb)` *(data orang tua/wali)*, `previous_school_data (jsonb)`.
-  * `submitted_at`, `verified_by (FK -> profiles)`, `verified_at`, `verifier_notes`.
+  * `status (enum: draft | pending_verification | revision_needed | verified | accepted | rejected)`.
+  * Biodata siswa dan sekolah disimpan per kolom, data keluarga dalam `parent_data` (JSONB).
+  * `submitted_at`, `verified_by (FK -> profiles)`, `verified_at`, `verification_notes`.
 * **`registration_documents`**:
   * `id`, `registration_id (FK)`, `doc_type (pas_foto | kk | akta | ijazah | sertifikat)`.
   * `storage_path (text)` *(path di private bucket)*, `file_name`, `mime_type`, `size_bytes`.
-  * `status (pending | valid | revision_needed)`, `rejection_reason (text)`.
+  * `status (pending_verification | verified | revision_needed | rejected)`, `revision_note (text)`.
 * **`registration_logs`** *(Audit Trail)*:
-  * `id`, `registration_id (FK)`, `actor_id (FK -> profiles)`, `from_status`, `to_status`, `note`, `created_at`.
+  * `id`, `registration_id (FK)`, `changed_by (FK -> profiles)`, `from_status`, `to_status`, `note`, `created_at`.
 
 ---
 
@@ -146,7 +146,7 @@ Keamanan diterapkan berlapis (*Defense in Depth*): **SvelteKit Server Hooks** me
   * `INSERT / UPDATE / DELETE`: Hanya role `editor` dan `admin`.
 * **Tabel SPMB (`registrations`, `registration_documents`):**
   * `student`: Hanya bisa `SELECT` dan `INSERT/UPDATE` baris miliknya sendiri (`auth.uid() = user_id`), dan `UPDATE` otomatis diblokir oleh RLS jika `status IN ('verified', 'accepted', 'rejected')`.
-  * `verifier` & `admin`: Dapat `SELECT` dan `UPDATE` seluruh data pendaftar untuk proses verifikasi.
+  * `verifier` & `admin`: Membaca riwayat sesuai hak akses dan memeriksa pendaftaran tahun aktif. Pemicu PostgreSQL menolak perubahan arsip dan pembaruan langsung selama koreksi.
 
 ---
 
@@ -163,23 +163,17 @@ Menggunakan dua *bucket* terpisah di **Supabase Storage** untuk menjaga performa
 
 ## 6. Alur Data & State Machine SPMB
 
-### State Machine Status Pendaftaran
-```text
-[draft] ──(Kirim Pendaftaran)──> [pending_verification]
-                                         │
-                 ┌───────────────────────┼───────────────────────┐
-                 ▼                       ▼                       ▼
-         [revision_needed]          [verified]              [rejected]
-                 │                       │
-     (Siswa Unggah Ulang)       (Keputusan Panitia)
-                 │                       │
-                 └───> [pending_verification] ──> [accepted] / [rejected]
-```
+### Pendaftaran tahunan dan koreksi
 
-* Setiap transisi status wajib melewati `spmb.service.ts` dalam satu alur transaksi yang:
-  1. Memperbarui `registrations.status`.
-  2. Menambahkan baris baru ke `registration_logs` (Audit Trail).
-  3. Memicu `mail.service.ts` (Resend) untuk mengirim email notifikasi ke pendaftar.
+Gunakan [migrasi](../supabase/migrations/) berurutan. Dua migrasi awal diikuti tiga tambahan berikut.
+
+1. **20261213000001_spmb_year.sql** mengaitkan pendaftaran ke tahun melalui gelombang. Aktivasi dan pengarsipan memakai satu transaksi. Tahun nonaktif yang sudah berisi pendaftaran dianggap arsip tanpa penulisan ulang. Penguncian di database mencegah draf ganda lintas gelombang dan memeriksa jadwal WIB serta kuota tahun dan gelombang saat pengiriman awal. Draf dan penolakan tidak memakai kursi.
+2. **20261213000002_spmb_availability.sql** menyajikan tahun aktif dan ketersediaan gelombang lewat `spmb_availability`. Layanan SPMB membatasi daftar serta laporan berdasarkan ID tahun dan gelombang, termasuk saat nama gelombang berulang.
+3. **20261213000003_spmb_corrections.sql** menambah `spmb_corrections` dan RPC `apply_spmb_correction`. Satu permintaan terbuka per pendaftaran menyimpan kolom, alasan berkas, catatan, versi, pelaku, waktu, usulan dan pembatalan. Versi bertambah lintas putaran sehingga tab lama tidak dapat menimpa perubahan.
+
+Draf di `/portal/daftar` masuk ke `pending_verification` pada pengiriman awal. Panel panitia membuka `revision_needed` atau mengonfirmasi permintaan lama. Aksi di `/portal` memvalidasi usulan dengan Zod dan memakai klien sesi. Simpan mempertahankan status. Kirim ulang menggabungkan hanya butir terpilih termasuk subkolom keluarga, mengganti metadata dokumen, lalu menutup putaran dan kembali ke antrean dalam satu transaksi. Pembatalan membuang usulan, mengembalikan berkas terkait untuk diperiksa dan mencatat alasan. Keduanya mempertahankan nomor, waktu awal dan kuota.
+
+`private-storage.service.ts` mengunggah objek privat ke jalur baru sebelum mencatat metadata. Pembersihan objek lama dilakukan sesudah perubahan berhasil dan kebijakan Storage memeriksa referensi serta tahun. Gangguan dapat menyisakan objek tanpa referensi. Pemicu database mencatat status. Setelah transaksi pembukaan atau pembatalan, `correction.service.ts` meminta `mail.service.ts` mengirim pemberitahuan tanpa rincian sensitif. Pemanggilan RPC langsung melewati tahap email dan pembersihan aplikasi.
 
 ---
 
@@ -212,6 +206,6 @@ MAIL_FROM="SPMB Sekolah <spmb@namasekolah.sch.id>"
 ## 9. Urutan Eksekusi Teknis
 
 1. **Setup Supabase:** Buat proyek Supabase, jalankan migrasi SQL untuk skema tabel + RLS + *bucket* (`cms-public`, `spmb-private`), lalu jalankan `supabase gen types typescript` ke `src/lib/types/database.types.ts`.
-2. **Setup SvelteKit & Design System:** Inisialisasi SvelteKit (`@sveltejs/adapter-vercel`), Tailwind v4, `shadcn-svelte`, `lucide-svelte`, dan terapkan `DESIGN_SYSTEM.md`.
+2. **Setup SvelteKit & Design System:** Inisialisasi SvelteKit (`@sveltejs/adapter-vercel`), Tailwind v4, `shadcn-svelte`, `@lucide/svelte`, dan terapkan `design.md`.
 3. **Auth & Guard:** Pasang `@supabase/ssr`, tulis `hooks.server.ts`, dan bangun halaman `/login`, `/register`, serta proteksi rute `/portal` dan `/admin`.
 4. **Implementasi Bertahap:** Ikuti urutan *Milestone 2–4* pada `PRD.md` dengan disiplin satu skema Zod dan komponen Layer 2 (`DataTable`, `MediaUploader`, `SmartImage`) lintas modul.

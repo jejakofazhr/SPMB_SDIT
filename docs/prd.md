@@ -23,7 +23,7 @@ Proyek ini adalah pembangunan ulang aplikasi profil sekolah dan penerimaan siswa
 | Peran | Akses & Tanggung Jawab Utama |
 | :--- | :--- |
 | **Pengunjung Publik (Guest)** | Menjelajahi profil sekolah, membaca berita & agenda, melihat prestasi/galeri, mengecek info kuota SPMB, dan menghubungi sekolah via WhatsApp. |
-| **Calon Siswa / Orang Tua (`student`)** | Registrasi akun, mengisi formulir SPMB bertahap (simpan draf & kirim), mengunggah/merevisi dokumen, memantau status verifikasi, dan mengunduh bukti pendaftaran PDF + QR Code. |
+| **Calon Siswa / Orang Tua (`student`)** | Registrasi akun, mengisi formulir SPMB bertahap (simpan draf & kirim), mengunggah dokumen dan mengoreksi butir yang diminta panitia, memantau status verifikasi, dan mengunduh bukti pendaftaran PDF + QR Code. |
 | **Admin Konten / Operator (`editor`)** | Mengelola seluruh modul CMS profil sekolah (Beranda & Profil, Guru & Staf, Berita, Agenda, Prestasi, Ekskul, Galeri, Pusat Unduhan, Testimoni, Media Library) tanpa akses keputusan akhir SPMB. |
 | **Panitia / Verifikator SPMB (`verifier`)** | Melihat daftar pendaftar, memverifikasi biodata & dokumen per berkas (*Valid* / *Minta Revisi*), mengubah status kelulusan, dan mengekspor data Excel/CSV. |
 | **Admin (`admin`)** | Akses penuh ke seluruh modul CMS, SPMB, pengaturan tahun ajaran & gelombang, manajemen pengguna, dan konfigurasi identitas situs. |
@@ -49,6 +49,8 @@ Proyek ini adalah pembangunan ulang aplikasi profil sekolah dan penerimaan siswa
 ### B. Portal Calon Siswa / Orang Tua (SPMB)
 
 1. **Autentikasi & Akun:** Registrasi, *login*, verifikasi email, dan *reset password*.
+   * Satu akun dapat mendaftarkan satu anak per tahun ajaran di seluruh gelombang. Lanjutkan draf yang ada atau pindah ke gelombang terbuka dalam tahun yang sama. Setelah pengiriman, penolakan pun tidak membuka pendaftaran kedua.
+   * Tahun baru dimulai dengan formulir kosong. Tanpa tahun aktif, pendaftaran ditutup dan riwayat tetap dapat dibaca per tahun serta nomor. Draf dan koreksi lama ikut terkunci. Bukti dan QR tetap tersedia sesuai status.
 2. **Multi-Step Registration Wizard:**
    * **Langkah 1 — Biodata Siswa:** Nama lengkap, NISN, NIK, tempat/tanggal lahir, jenis kelamin, agama, alamat lengkap.
    * **Langkah 2 — Data Orang Tua / Wali:** Nama, pekerjaan, penghasilan, dan nomor WhatsApp aktif ayah/ibu/wali.
@@ -57,8 +59,8 @@ Proyek ini adalah pembangunan ulang aplikasi profil sekolah dan penerimaan siswa
    * Mendukung **Auto-Save Draft** sehingga pendaftar dapat melanjutkan pengisian kapan saja sebelum klik *Kirim Pendaftaran*.
 3. **Dashboard Status Tracker:**
    * Menampilkan *progress stepper* visual: `Draf` → `Menunggu Verifikasi` → `Perlu Revisi` (jika ada) → `Terverifikasi` → `Diterima / Ditolak`.
-   * Jika status `Perlu Revisi`, sistem menyorot berkas spesifik yang ditolak beserta catatan verifikator dan membuka tombol unggah ulang hanya untuk berkas terkait.
-   * Formulir otomatis terkunci (*read-only*) setelah status mencapai `Terverifikasi`.
+   * Setelah pengiriman, hanya butir yang diminta panitia dapat diedit di portal. Tampilkan catatan, tautan, kemajuan dan petunjuk menghubungi panitia untuk butir terkunci. Permintaan lama menunggu konfirmasi panitia.
+   * **Simpan Koreksi** menyimpan usulan sebagian. Unggahan tersimpan langsung. **Kirim Ulang** menyertakan perubahan terakhir setelah semua nilai berbeda dan valid serta pengganti lengkap. Pengiriman mengembalikan status ke antrean tanpa mengganti nomor, waktu kirim pertama atau kuota. Koreksi dapat diselesaikan setelah jadwal berakhir selama tahun masih aktif.
 4. **Bukti Pendaftaran Digital (PDF + QR Code):**
    * Pendaftar dapat mengunduh kartu bukti pendaftaran resmi berformat PDF yang memuat nomor registrasi unik, pas foto, ringkasan biodata, dan QR Code untuk verifikasi panitia.
 
@@ -74,11 +76,12 @@ Proyek ini adalah pembangunan ulang aplikasi profil sekolah dan penerimaan siswa
    * **Split Live Preview:** Pratinjau langsung tampilan kartu/section saat admin menyunting konten.
    * **Media Library Terpusat:** Penyimpanan aset publik yang dapat digunakan ulang di berbagai halaman tanpa unggah ganda.
 4. **Manajemen SPMB & Verifikasi:**
-   * **Tahun Ajaran & Gelombang:** Mengatur tahun ajaran aktif, jadwal buka-tutup gelombang, kuota per jalur, dan syarat dokumen.
+   * **Tahun Ajaran & Gelombang:** Admin menyiapkan tahun, gelombang, jadwal WIB dan kuota tahun serta gelombang. Aktivasi mengarsipkan tahun sebelumnya secara atomik. Statistik, antrean, pencarian dan ekspor menggunakan tahun aktif atau arsip terpilih. Hasil kosong bila keduanya tidak ada.
+   * **Permintaan koreksi** memerlukan catatan umum dan minimal satu kolom biodata atau berkas dengan alasan. Sertakan semua berkas bertanda revisi. Pemeriksaan dan keputusan terkunci sampai kirim ulang atau pembatalan. Panitia dapat membatalkan dengan alasan dan konfirmasi pembuangan usulan, kemudian membuka permintaan baru. Data resmi tetap utuh dan berkas terkait kembali menunggu pemeriksaan.
    * **Split-Screen Document Verifier:** Layar terbagi dua—panel kiri menampilkan biodata, status, dan tombol keputusan per dokumen (`Valid` / `Minta Revisi` + catatan); panel kanan merender pratinjau foto/PDF beresolusi penuh dengan kontrol *zoom* dan rotasi.
    * **Audit Trail:** Mencatat riwayat perubahan status (siapa memverifikasi, kapan, dan catatan perubahan).
    * **Ekspor Data:** Ekspor daftar pendaftar ke format Excel (`.xlsx`) dan CSV sesuai filter aktif (gelombang, jalur, status).
-   * **Notifikasi Otomatis:** Mengirim notifikasi email otomatis setiap kali status pendaftaran berubah (`Perlu Revisi`, `Terverifikasi`, `Diterima`, `Ditolak`).
+   * **Notifikasi Otomatis:** Kirim satu pemberitahuan setelah permintaan atau pembatalan berhasil, serta email keputusan panitia. Tampilkan kegagalan email tanpa membatalkan transaksi.
 
 ---
 
@@ -95,7 +98,7 @@ Proyek ini adalah pembangunan ulang aplikasi profil sekolah dan penerimaan siswa
 
 | Fase | Ruang Lingkup Pekerjaan | Output Utama |
 | :--- | :--- | :--- |
-| **Milestone 1: Fondasi** | Setup SvelteKit, Tailwind v4, `shadcn-svelte`, Design System (`DESIGN_SYSTEM.md`), Database Schema, dan Sistem Auth + RBAC. | Halaman `/design-system`, Login/Register, dan *middleware* proteksi *role*. |
+| **Milestone 1: Fondasi** | Setup SvelteKit, Tailwind v4, `shadcn-svelte`, Design System (`design.md`), Database Schema, dan Sistem Auth + RBAC. | Halaman `/design-system`, Login/Register, dan *middleware* proteksi *role*. |
 | **Milestone 2: CMS Publik & Admin** | Membangun seluruh modul konten profil sekolah di Admin Dashboard + Media Library + halaman Beranda, Profil (`/profil`), Guru & Staf (`/guru`), Berita, `/agendas`, Prestasi, Ekskul, Galeri, dan Pusat Unduhan (`/unduhan`). | Website Profil Sekolah aktif dan dapat dikelola penuh lewat CMS. |
 | **Milestone 3: Portal SPMB** | Membangun Manajemen Tahun Ajaran/Gelombang, *Multi-Step Registration Wizard*, *Private Document Storage*, dan *Status Tracker* siswa. | Alur pendaftaran siswa berjalan end-to-end. |
 | **Milestone 4: Verifikasi & Rilis** | Membangun *Split-Screen Document Verifier*, PDF Bukti Pendaftaran + QR Code, Ekspor Excel/CSV, notifikasi email, dan *Command Palette (`Ctrl+K`)*. | Sistem siap produksi (*Production Ready*). |

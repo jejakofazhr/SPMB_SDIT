@@ -1,9 +1,11 @@
--- Initial Supabase PostgreSQL schema for SDIT Insan Mulia Banyumas CMS and SPMB.
--- Execute in Supabase SQL Editor or via Supabase CLI migrations.
-
-BEGIN;
+-- Hardened Supabase PostgreSQL 17 schema for SDIT Insan Mulia Banyumas CMS and SPMB.
+-- Mirrors live Supabase migrations initial_cms_spmb and split_anon_select_policies.
 
 CREATE EXTENSION IF NOT EXISTS "pgcrypto";
+
+CREATE SCHEMA IF NOT EXISTS private;
+REVOKE ALL ON SCHEMA private FROM PUBLIC;
+GRANT USAGE ON SCHEMA private TO authenticated, service_role;
 
 DO $$ BEGIN
   CREATE TYPE public.user_role AS ENUM ('admin', 'editor', 'verifier', 'student');
@@ -362,18 +364,26 @@ CREATE TABLE IF NOT EXISTS public.registration_logs (
 CREATE INDEX IF NOT EXISTS idx_staff_members_active_order ON public.staff_members (is_active, department, sort_order ASC);
 CREATE INDEX IF NOT EXISTS idx_public_downloads_active_cat ON public.public_downloads (is_active, category, published_at DESC);
 CREATE INDEX IF NOT EXISTS idx_posts_status_published ON public.posts (status, published_at DESC);
+CREATE INDEX IF NOT EXISTS idx_posts_author_id ON public.posts (author_id);
 CREATE INDEX IF NOT EXISTS idx_agendas_status_start ON public.agendas (status, start_at ASC);
+CREATE INDEX IF NOT EXISTS idx_agendas_created_by ON public.agendas (created_by);
 CREATE INDEX IF NOT EXISTS idx_achievements_status_date ON public.achievements (status, achieved_at DESC);
 CREATE INDEX IF NOT EXISTS idx_galleries_type_status ON public.media_galleries (type, status, event_date DESC);
+CREATE INDEX IF NOT EXISTS idx_media_assets_uploaded_by ON public.media_assets (uploaded_by);
+CREATE INDEX IF NOT EXISTS idx_reg_waves_academic_year ON public.registration_waves (academic_year_id);
 CREATE INDEX IF NOT EXISTS idx_registrations_wave_status ON public.registrations (wave_id, status);
 CREATE INDEX IF NOT EXISTS idx_registrations_user ON public.registrations (user_id);
+CREATE INDEX IF NOT EXISTS idx_registrations_verified_by ON public.registrations (verified_by);
 CREATE INDEX IF NOT EXISTS idx_registrations_nisn ON public.registrations (nisn);
 CREATE INDEX IF NOT EXISTS idx_reg_docs_registration ON public.registration_documents (registration_id);
+CREATE INDEX IF NOT EXISTS idx_reg_docs_reviewed_by ON public.registration_documents (reviewed_by);
 CREATE INDEX IF NOT EXISTS idx_reg_logs_registration ON public.registration_logs (registration_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_reg_logs_changed_by ON public.registration_logs (changed_by);
 
 CREATE OR REPLACE FUNCTION public.set_updated_at()
 RETURNS TRIGGER
 LANGUAGE plpgsql
+SET search_path = ''
 AS $$
 BEGIN
   NEW.updated_at = NOW();
@@ -392,7 +402,6 @@ DECLARE
   ];
 BEGIN
   FOREACH tbl IN ARRAY tables LOOP
-    EXECUTE format('DROP TRIGGER IF EXISTS trg_%I_updated_at ON public.%I;', tbl, tbl);
     EXECUTE format(
       'CREATE TRIGGER trg_%I_updated_at BEFORE UPDATE ON public.%I FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();',
       tbl, tbl
@@ -400,52 +409,61 @@ BEGIN
   END LOOP;
 END $$;
 
--- SECURITY DEFINER prevents RLS recursion when querying profiles inside policies.
-CREATE OR REPLACE FUNCTION public.current_user_role()
+-- Keep SECURITY DEFINER role helpers in private schema so they are not exposed as public RPCs.
+CREATE OR REPLACE FUNCTION private.current_user_role()
 RETURNS public.user_role
 LANGUAGE sql
 STABLE
 SECURITY DEFINER
-SET search_path = public
+SET search_path = ''
 AS $$
   SELECT role FROM public.profiles WHERE id = auth.uid();
 $$;
 
-CREATE OR REPLACE FUNCTION public.is_admin()
+CREATE OR REPLACE FUNCTION private.is_admin()
 RETURNS BOOLEAN
 LANGUAGE sql
 STABLE
 SECURITY DEFINER
-SET search_path = public
+SET search_path = ''
 AS $$
-  SELECT COALESCE(public.current_user_role() = 'admin', FALSE);
+  SELECT COALESCE(private.current_user_role() = 'admin'::public.user_role, FALSE);
 $$;
 
-CREATE OR REPLACE FUNCTION public.is_cms_staff()
+CREATE OR REPLACE FUNCTION private.is_cms_staff()
 RETURNS BOOLEAN
 LANGUAGE sql
 STABLE
 SECURITY DEFINER
-SET search_path = public
+SET search_path = ''
 AS $$
-  SELECT COALESCE(public.current_user_role() IN ('admin', 'editor'), FALSE);
+  SELECT COALESCE(private.current_user_role() IN ('admin'::public.user_role, 'editor'::public.user_role), FALSE);
 $$;
 
-CREATE OR REPLACE FUNCTION public.is_spmb_staff()
+CREATE OR REPLACE FUNCTION private.is_spmb_staff()
 RETURNS BOOLEAN
 LANGUAGE sql
 STABLE
 SECURITY DEFINER
-SET search_path = public
+SET search_path = ''
 AS $$
-  SELECT COALESCE(public.current_user_role() IN ('admin', 'verifier'), FALSE);
+  SELECT COALESCE(private.current_user_role() IN ('admin'::public.user_role, 'verifier'::public.user_role), FALSE);
 $$;
 
-CREATE OR REPLACE FUNCTION public.handle_new_user()
+REVOKE ALL ON FUNCTION private.current_user_role() FROM PUBLIC;
+REVOKE ALL ON FUNCTION private.is_admin() FROM PUBLIC;
+REVOKE ALL ON FUNCTION private.is_cms_staff() FROM PUBLIC;
+REVOKE ALL ON FUNCTION private.is_spmb_staff() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION private.current_user_role() TO authenticated, service_role;
+GRANT EXECUTE ON FUNCTION private.is_admin() TO authenticated, service_role;
+GRANT EXECUTE ON FUNCTION private.is_cms_staff() TO authenticated, service_role;
+GRANT EXECUTE ON FUNCTION private.is_spmb_staff() TO authenticated, service_role;
+
+CREATE OR REPLACE FUNCTION private.handle_new_user()
 RETURNS TRIGGER
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = ''
 AS $$
 BEGIN
   INSERT INTO public.profiles (id, full_name, email, phone, role)
@@ -454,29 +472,28 @@ BEGIN
     COALESCE(NEW.raw_user_meta_data->>'full_name', split_part(NEW.email, '@', 1)),
     NEW.email,
     NEW.raw_user_meta_data->>'phone',
-    'student'
+    'student'::public.user_role
   )
   ON CONFLICT (id) DO NOTHING;
   RETURN NEW;
 END;
 $$;
 
-DROP TRIGGER IF EXISTS on_auth_user_created ON auth.users;
 CREATE TRIGGER on_auth_user_created
   AFTER INSERT ON auth.users
   FOR EACH ROW
-  EXECUTE FUNCTION public.handle_new_user();
+  EXECUTE FUNCTION private.handle_new_user();
 
 -- Block non-admin callers from mutating their own role via Supabase client SDK.
-CREATE OR REPLACE FUNCTION public.prevent_role_escalation()
+CREATE OR REPLACE FUNCTION private.prevent_role_escalation()
 RETURNS TRIGGER
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = ''
 AS $$
 BEGIN
   IF NEW.role IS DISTINCT FROM OLD.role THEN
-    IF auth.uid() IS NOT NULL AND NOT public.is_admin() THEN
+    IF auth.uid() IS NOT NULL AND NOT private.is_admin() THEN
       RAISE EXCEPTION 'Hanya admin yang diperbolehkan mengubah role pengguna.';
     END IF;
   END IF;
@@ -484,15 +501,15 @@ BEGIN
 END;
 $$;
 
-DROP TRIGGER IF EXISTS trg_profiles_prevent_role_escalation ON public.profiles;
 CREATE TRIGGER trg_profiles_prevent_role_escalation
   BEFORE UPDATE ON public.profiles
   FOR EACH ROW
-  EXECUTE FUNCTION public.prevent_role_escalation();
+  EXECUTE FUNCTION private.prevent_role_escalation();
 
 CREATE OR REPLACE FUNCTION public.assign_registration_number()
 RETURNS TRIGGER
 LANGUAGE plpgsql
+SET search_path = ''
 AS $$
 BEGIN
   IF NEW.registration_number IS NULL OR BTRIM(NEW.registration_number) = '' THEN
@@ -503,17 +520,16 @@ BEGIN
 END;
 $$;
 
-DROP TRIGGER IF EXISTS trg_registrations_number ON public.registrations;
 CREATE TRIGGER trg_registrations_number
   BEFORE INSERT ON public.registrations
   FOR EACH ROW
   EXECUTE FUNCTION public.assign_registration_number();
 
-CREATE OR REPLACE FUNCTION public.log_registration_status_change()
+CREATE OR REPLACE FUNCTION private.log_registration_status_change()
 RETURNS TRIGGER
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = ''
 AS $$
 BEGIN
   IF TG_OP = 'INSERT' THEN
@@ -527,11 +543,10 @@ BEGIN
 END;
 $$;
 
-DROP TRIGGER IF EXISTS trg_registrations_status_log ON public.registrations;
 CREATE TRIGGER trg_registrations_status_log
   AFTER INSERT OR UPDATE OF status ON public.registrations
   FOR EACH ROW
-  EXECUTE FUNCTION public.log_registration_status_change();
+  EXECUTE FUNCTION private.log_registration_status_change();
 
 ALTER TABLE public.profiles               ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.site_settings          ENABLE ROW LEVEL SECURITY;
@@ -552,197 +567,253 @@ ALTER TABLE public.registrations          ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.registration_documents ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.registration_logs      ENABLE ROW LEVEL SECURITY;
 
-DROP POLICY IF EXISTS "profiles_select_own_or_staff" ON public.profiles;
 CREATE POLICY "profiles_select_own_or_staff" ON public.profiles
-  FOR SELECT USING (id = auth.uid() OR public.is_spmb_staff() OR public.is_cms_staff());
+  FOR SELECT TO authenticated
+  USING (id = (SELECT auth.uid()) OR (SELECT private.is_spmb_staff()) OR (SELECT private.is_cms_staff()));
 
-DROP POLICY IF EXISTS "profiles_update_own_or_admin" ON public.profiles;
 CREATE POLICY "profiles_update_own_or_admin" ON public.profiles
-  FOR UPDATE USING (id = auth.uid() OR public.is_admin())
-  WITH CHECK (id = auth.uid() OR public.is_admin());
+  FOR UPDATE TO authenticated
+  USING (id = (SELECT auth.uid()) OR (SELECT private.is_admin()))
+  WITH CHECK (id = (SELECT auth.uid()) OR (SELECT private.is_admin()));
 
-DROP POLICY IF EXISTS "site_settings_public_read" ON public.site_settings;
 CREATE POLICY "site_settings_public_read" ON public.site_settings
-  FOR SELECT USING (TRUE);
+  FOR SELECT TO anon, authenticated
+  USING (TRUE);
 
-DROP POLICY IF EXISTS "site_settings_admin_all" ON public.site_settings;
-CREATE POLICY "site_settings_admin_all" ON public.site_settings
-  FOR ALL USING (public.is_admin()) WITH CHECK (public.is_admin());
-
-DROP POLICY IF EXISTS "site_settings_cms_update" ON public.site_settings;
 CREATE POLICY "site_settings_cms_update" ON public.site_settings
-  FOR UPDATE USING (public.is_cms_staff()) WITH CHECK (public.is_cms_staff());
+  FOR UPDATE TO authenticated
+  USING ((SELECT private.is_cms_staff()))
+  WITH CHECK ((SELECT private.is_cms_staff()));
 
-DROP POLICY IF EXISTS "hero_slides_public_read" ON public.hero_slides;
-CREATE POLICY "hero_slides_public_read" ON public.hero_slides
-  FOR SELECT USING (is_active = TRUE OR public.is_cms_staff());
-DROP POLICY IF EXISTS "hero_slides_staff_write" ON public.hero_slides;
-CREATE POLICY "hero_slides_staff_write" ON public.hero_slides
-  FOR ALL USING (public.is_cms_staff()) WITH CHECK (public.is_cms_staff());
+CREATE POLICY "site_settings_admin_insert" ON public.site_settings
+  FOR INSERT TO authenticated
+  WITH CHECK ((SELECT private.is_admin()));
 
-DROP POLICY IF EXISTS "staff_members_public_read" ON public.staff_members;
-CREATE POLICY "staff_members_public_read" ON public.staff_members
-  FOR SELECT USING (is_active = TRUE OR public.is_cms_staff());
-DROP POLICY IF EXISTS "staff_members_staff_write" ON public.staff_members;
-CREATE POLICY "staff_members_staff_write" ON public.staff_members
-  FOR ALL USING (public.is_cms_staff()) WITH CHECK (public.is_cms_staff());
+CREATE POLICY "site_settings_admin_delete" ON public.site_settings
+  FOR DELETE TO authenticated
+  USING ((SELECT private.is_admin()));
 
-DROP POLICY IF EXISTS "public_downloads_public_read" ON public.public_downloads;
-CREATE POLICY "public_downloads_public_read" ON public.public_downloads
-  FOR SELECT USING (is_active = TRUE OR public.is_cms_staff());
-DROP POLICY IF EXISTS "public_downloads_staff_write" ON public.public_downloads;
-CREATE POLICY "public_downloads_staff_write" ON public.public_downloads
-  FOR ALL USING (public.is_cms_staff()) WITH CHECK (public.is_cms_staff());
+-- Separate anon and authenticated SELECT policies keep private schema inaccessible to anon.
+CREATE POLICY "hero_slides_anon_select" ON public.hero_slides
+  FOR SELECT TO anon USING (is_active = TRUE);
+CREATE POLICY "hero_slides_select" ON public.hero_slides
+  FOR SELECT TO authenticated USING (is_active = TRUE OR (SELECT private.is_cms_staff()));
+CREATE POLICY "hero_slides_insert" ON public.hero_slides
+  FOR INSERT TO authenticated WITH CHECK ((SELECT private.is_cms_staff()));
+CREATE POLICY "hero_slides_update" ON public.hero_slides
+  FOR UPDATE TO authenticated USING ((SELECT private.is_cms_staff())) WITH CHECK ((SELECT private.is_cms_staff()));
+CREATE POLICY "hero_slides_delete" ON public.hero_slides
+  FOR DELETE TO authenticated USING ((SELECT private.is_cms_staff()));
 
-DROP POLICY IF EXISTS "posts_public_read" ON public.posts;
-CREATE POLICY "posts_public_read" ON public.posts
-  FOR SELECT USING (status = 'published' OR public.is_cms_staff());
-DROP POLICY IF EXISTS "posts_staff_write" ON public.posts;
-CREATE POLICY "posts_staff_write" ON public.posts
-  FOR ALL USING (public.is_cms_staff()) WITH CHECK (public.is_cms_staff());
+CREATE POLICY "staff_members_anon_select" ON public.staff_members
+  FOR SELECT TO anon USING (is_active = TRUE);
+CREATE POLICY "staff_members_select" ON public.staff_members
+  FOR SELECT TO authenticated USING (is_active = TRUE OR (SELECT private.is_cms_staff()));
+CREATE POLICY "staff_members_insert" ON public.staff_members
+  FOR INSERT TO authenticated WITH CHECK ((SELECT private.is_cms_staff()));
+CREATE POLICY "staff_members_update" ON public.staff_members
+  FOR UPDATE TO authenticated USING ((SELECT private.is_cms_staff())) WITH CHECK ((SELECT private.is_cms_staff()));
+CREATE POLICY "staff_members_delete" ON public.staff_members
+  FOR DELETE TO authenticated USING ((SELECT private.is_cms_staff()));
 
-DROP POLICY IF EXISTS "agendas_public_read" ON public.agendas;
-CREATE POLICY "agendas_public_read" ON public.agendas
-  FOR SELECT USING (TRUE);
-DROP POLICY IF EXISTS "agendas_staff_write" ON public.agendas;
-CREATE POLICY "agendas_staff_write" ON public.agendas
-  FOR ALL USING (public.is_cms_staff()) WITH CHECK (public.is_cms_staff());
+CREATE POLICY "public_downloads_anon_select" ON public.public_downloads
+  FOR SELECT TO anon USING (is_active = TRUE);
+CREATE POLICY "public_downloads_select" ON public.public_downloads
+  FOR SELECT TO authenticated USING (is_active = TRUE OR (SELECT private.is_cms_staff()));
+CREATE POLICY "public_downloads_insert" ON public.public_downloads
+  FOR INSERT TO authenticated WITH CHECK ((SELECT private.is_cms_staff()));
+CREATE POLICY "public_downloads_update" ON public.public_downloads
+  FOR UPDATE TO authenticated USING ((SELECT private.is_cms_staff())) WITH CHECK ((SELECT private.is_cms_staff()));
+CREATE POLICY "public_downloads_delete" ON public.public_downloads
+  FOR DELETE TO authenticated USING ((SELECT private.is_cms_staff()));
 
-DROP POLICY IF EXISTS "programs_public_read" ON public.programs;
-CREATE POLICY "programs_public_read" ON public.programs
-  FOR SELECT USING (is_active = TRUE OR public.is_cms_staff());
-DROP POLICY IF EXISTS "programs_staff_write" ON public.programs;
-CREATE POLICY "programs_staff_write" ON public.programs
-  FOR ALL USING (public.is_cms_staff()) WITH CHECK (public.is_cms_staff());
+CREATE POLICY "posts_anon_select" ON public.posts
+  FOR SELECT TO anon USING (status = 'published');
+CREATE POLICY "posts_select" ON public.posts
+  FOR SELECT TO authenticated USING (status = 'published' OR (SELECT private.is_cms_staff()));
+CREATE POLICY "posts_insert" ON public.posts
+  FOR INSERT TO authenticated WITH CHECK ((SELECT private.is_cms_staff()));
+CREATE POLICY "posts_update" ON public.posts
+  FOR UPDATE TO authenticated USING ((SELECT private.is_cms_staff())) WITH CHECK ((SELECT private.is_cms_staff()));
+CREATE POLICY "posts_delete" ON public.posts
+  FOR DELETE TO authenticated USING ((SELECT private.is_cms_staff()));
 
-DROP POLICY IF EXISTS "achievements_public_read" ON public.achievements;
-CREATE POLICY "achievements_public_read" ON public.achievements
-  FOR SELECT USING (status = 'published' OR public.is_cms_staff());
-DROP POLICY IF EXISTS "achievements_staff_write" ON public.achievements;
-CREATE POLICY "achievements_staff_write" ON public.achievements
-  FOR ALL USING (public.is_cms_staff()) WITH CHECK (public.is_cms_staff());
+CREATE POLICY "agendas_select" ON public.agendas
+  FOR SELECT TO anon, authenticated USING (TRUE);
+CREATE POLICY "agendas_insert" ON public.agendas
+  FOR INSERT TO authenticated WITH CHECK ((SELECT private.is_cms_staff()));
+CREATE POLICY "agendas_update" ON public.agendas
+  FOR UPDATE TO authenticated USING ((SELECT private.is_cms_staff())) WITH CHECK ((SELECT private.is_cms_staff()));
+CREATE POLICY "agendas_delete" ON public.agendas
+  FOR DELETE TO authenticated USING ((SELECT private.is_cms_staff()));
 
-DROP POLICY IF EXISTS "extracurriculars_public_read" ON public.extracurriculars;
-CREATE POLICY "extracurriculars_public_read" ON public.extracurriculars
-  FOR SELECT USING (is_active = TRUE OR public.is_cms_staff());
-DROP POLICY IF EXISTS "extracurriculars_staff_write" ON public.extracurriculars;
-CREATE POLICY "extracurriculars_staff_write" ON public.extracurriculars
-  FOR ALL USING (public.is_cms_staff()) WITH CHECK (public.is_cms_staff());
+CREATE POLICY "programs_anon_select" ON public.programs
+  FOR SELECT TO anon USING (is_active = TRUE);
+CREATE POLICY "programs_select" ON public.programs
+  FOR SELECT TO authenticated USING (is_active = TRUE OR (SELECT private.is_cms_staff()));
+CREATE POLICY "programs_insert" ON public.programs
+  FOR INSERT TO authenticated WITH CHECK ((SELECT private.is_cms_staff()));
+CREATE POLICY "programs_update" ON public.programs
+  FOR UPDATE TO authenticated USING ((SELECT private.is_cms_staff())) WITH CHECK ((SELECT private.is_cms_staff()));
+CREATE POLICY "programs_delete" ON public.programs
+  FOR DELETE TO authenticated USING ((SELECT private.is_cms_staff()));
 
-DROP POLICY IF EXISTS "media_galleries_public_read" ON public.media_galleries;
-CREATE POLICY "media_galleries_public_read" ON public.media_galleries
-  FOR SELECT USING (status = 'published' OR public.is_cms_staff());
-DROP POLICY IF EXISTS "media_galleries_staff_write" ON public.media_galleries;
-CREATE POLICY "media_galleries_staff_write" ON public.media_galleries
-  FOR ALL USING (public.is_cms_staff()) WITH CHECK (public.is_cms_staff());
+CREATE POLICY "achievements_anon_select" ON public.achievements
+  FOR SELECT TO anon USING (status = 'published');
+CREATE POLICY "achievements_select" ON public.achievements
+  FOR SELECT TO authenticated USING (status = 'published' OR (SELECT private.is_cms_staff()));
+CREATE POLICY "achievements_insert" ON public.achievements
+  FOR INSERT TO authenticated WITH CHECK ((SELECT private.is_cms_staff()));
+CREATE POLICY "achievements_update" ON public.achievements
+  FOR UPDATE TO authenticated USING ((SELECT private.is_cms_staff())) WITH CHECK ((SELECT private.is_cms_staff()));
+CREATE POLICY "achievements_delete" ON public.achievements
+  FOR DELETE TO authenticated USING ((SELECT private.is_cms_staff()));
 
-DROP POLICY IF EXISTS "testimonials_public_read" ON public.testimonials;
-CREATE POLICY "testimonials_public_read" ON public.testimonials
-  FOR SELECT USING (status = 'published' OR public.is_cms_staff());
-DROP POLICY IF EXISTS "testimonials_staff_write" ON public.testimonials;
-CREATE POLICY "testimonials_staff_write" ON public.testimonials
-  FOR ALL USING (public.is_cms_staff()) WITH CHECK (public.is_cms_staff());
+CREATE POLICY "extracurriculars_anon_select" ON public.extracurriculars
+  FOR SELECT TO anon USING (is_active = TRUE);
+CREATE POLICY "extracurriculars_select" ON public.extracurriculars
+  FOR SELECT TO authenticated USING (is_active = TRUE OR (SELECT private.is_cms_staff()));
+CREATE POLICY "extracurriculars_insert" ON public.extracurriculars
+  FOR INSERT TO authenticated WITH CHECK ((SELECT private.is_cms_staff()));
+CREATE POLICY "extracurriculars_update" ON public.extracurriculars
+  FOR UPDATE TO authenticated USING ((SELECT private.is_cms_staff())) WITH CHECK ((SELECT private.is_cms_staff()));
+CREATE POLICY "extracurriculars_delete" ON public.extracurriculars
+  FOR DELETE TO authenticated USING ((SELECT private.is_cms_staff()));
 
-DROP POLICY IF EXISTS "media_assets_staff_only" ON public.media_assets;
-CREATE POLICY "media_assets_staff_only" ON public.media_assets
-  FOR ALL USING (public.is_cms_staff()) WITH CHECK (public.is_cms_staff());
+CREATE POLICY "media_galleries_anon_select" ON public.media_galleries
+  FOR SELECT TO anon USING (status = 'published');
+CREATE POLICY "media_galleries_select" ON public.media_galleries
+  FOR SELECT TO authenticated USING (status = 'published' OR (SELECT private.is_cms_staff()));
+CREATE POLICY "media_galleries_insert" ON public.media_galleries
+  FOR INSERT TO authenticated WITH CHECK ((SELECT private.is_cms_staff()));
+CREATE POLICY "media_galleries_update" ON public.media_galleries
+  FOR UPDATE TO authenticated USING ((SELECT private.is_cms_staff())) WITH CHECK ((SELECT private.is_cms_staff()));
+CREATE POLICY "media_galleries_delete" ON public.media_galleries
+  FOR DELETE TO authenticated USING ((SELECT private.is_cms_staff()));
 
-DROP POLICY IF EXISTS "academic_years_public_read" ON public.academic_years;
-CREATE POLICY "academic_years_public_read" ON public.academic_years
-  FOR SELECT USING (is_active = TRUE OR public.is_spmb_staff());
-DROP POLICY IF EXISTS "academic_years_admin_write" ON public.academic_years;
-CREATE POLICY "academic_years_admin_write" ON public.academic_years
-  FOR ALL USING (public.is_admin()) WITH CHECK (public.is_admin());
+CREATE POLICY "testimonials_anon_select" ON public.testimonials
+  FOR SELECT TO anon USING (status = 'published');
+CREATE POLICY "testimonials_select" ON public.testimonials
+  FOR SELECT TO authenticated USING (status = 'published' OR (SELECT private.is_cms_staff()));
+CREATE POLICY "testimonials_insert" ON public.testimonials
+  FOR INSERT TO authenticated WITH CHECK ((SELECT private.is_cms_staff()));
+CREATE POLICY "testimonials_update" ON public.testimonials
+  FOR UPDATE TO authenticated USING ((SELECT private.is_cms_staff())) WITH CHECK ((SELECT private.is_cms_staff()));
+CREATE POLICY "testimonials_delete" ON public.testimonials
+  FOR DELETE TO authenticated USING ((SELECT private.is_cms_staff()));
 
-DROP POLICY IF EXISTS "registration_waves_public_read" ON public.registration_waves;
-CREATE POLICY "registration_waves_public_read" ON public.registration_waves
-  FOR SELECT USING (is_active = TRUE OR public.is_spmb_staff());
-DROP POLICY IF EXISTS "registration_waves_admin_write" ON public.registration_waves;
-CREATE POLICY "registration_waves_admin_write" ON public.registration_waves
-  FOR ALL USING (public.is_admin()) WITH CHECK (public.is_admin());
+CREATE POLICY "media_assets_select" ON public.media_assets
+  FOR SELECT TO authenticated USING ((SELECT private.is_cms_staff()));
+CREATE POLICY "media_assets_insert" ON public.media_assets
+  FOR INSERT TO authenticated WITH CHECK ((SELECT private.is_cms_staff()));
+CREATE POLICY "media_assets_update" ON public.media_assets
+  FOR UPDATE TO authenticated USING ((SELECT private.is_cms_staff())) WITH CHECK ((SELECT private.is_cms_staff()));
+CREATE POLICY "media_assets_delete" ON public.media_assets
+  FOR DELETE TO authenticated USING ((SELECT private.is_cms_staff()));
 
-DROP POLICY IF EXISTS "registrations_select_own_or_staff" ON public.registrations;
-CREATE POLICY "registrations_select_own_or_staff" ON public.registrations
-  FOR SELECT USING (user_id = auth.uid() OR public.is_spmb_staff());
+CREATE POLICY "academic_years_anon_select" ON public.academic_years
+  FOR SELECT TO anon USING (is_active = TRUE);
+CREATE POLICY "academic_years_select" ON public.academic_years
+  FOR SELECT TO authenticated USING (is_active = TRUE OR (SELECT private.is_spmb_staff()));
+CREATE POLICY "academic_years_insert" ON public.academic_years
+  FOR INSERT TO authenticated WITH CHECK ((SELECT private.is_admin()));
+CREATE POLICY "academic_years_update" ON public.academic_years
+  FOR UPDATE TO authenticated USING ((SELECT private.is_admin())) WITH CHECK ((SELECT private.is_admin()));
+CREATE POLICY "academic_years_delete" ON public.academic_years
+  FOR DELETE TO authenticated USING ((SELECT private.is_admin()));
 
-DROP POLICY IF EXISTS "registrations_insert_own" ON public.registrations;
-CREATE POLICY "registrations_insert_own" ON public.registrations
-  FOR INSERT WITH CHECK (
-    user_id = auth.uid()
+CREATE POLICY "registration_waves_anon_select" ON public.registration_waves
+  FOR SELECT TO anon USING (is_active = TRUE);
+CREATE POLICY "registration_waves_select" ON public.registration_waves
+  FOR SELECT TO authenticated USING (is_active = TRUE OR (SELECT private.is_spmb_staff()));
+CREATE POLICY "registration_waves_insert" ON public.registration_waves
+  FOR INSERT TO authenticated WITH CHECK ((SELECT private.is_admin()));
+CREATE POLICY "registration_waves_update" ON public.registration_waves
+  FOR UPDATE TO authenticated USING ((SELECT private.is_admin())) WITH CHECK ((SELECT private.is_admin()));
+CREATE POLICY "registration_waves_delete" ON public.registration_waves
+  FOR DELETE TO authenticated USING ((SELECT private.is_admin()));
+
+CREATE POLICY "registrations_select" ON public.registrations
+  FOR SELECT TO authenticated
+  USING (user_id = (SELECT auth.uid()) OR (SELECT private.is_spmb_staff()));
+
+CREATE POLICY "registrations_insert" ON public.registrations
+  FOR INSERT TO authenticated
+  WITH CHECK (
+    user_id = (SELECT auth.uid())
     AND status IN ('draft', 'submitted', 'pending_verification')
   );
 
 -- Students may only edit their registration while it is in draft or revision_needed.
-DROP POLICY IF EXISTS "registrations_update_own_editable" ON public.registrations;
-CREATE POLICY "registrations_update_own_editable" ON public.registrations
-  FOR UPDATE
+CREATE POLICY "registrations_update" ON public.registrations
+  FOR UPDATE TO authenticated
   USING (
-    user_id = auth.uid()
-    AND status IN ('draft', 'revision_needed')
+    (SELECT private.is_spmb_staff())
+    OR (user_id = (SELECT auth.uid()) AND status IN ('draft', 'revision_needed'))
   )
   WITH CHECK (
-    user_id = auth.uid()
-    AND status IN ('draft', 'submitted', 'pending_verification')
+    (SELECT private.is_spmb_staff())
+    OR (user_id = (SELECT auth.uid()) AND status IN ('draft', 'submitted', 'pending_verification'))
   );
 
-DROP POLICY IF EXISTS "registrations_staff_update" ON public.registrations;
-CREATE POLICY "registrations_staff_update" ON public.registrations
-  FOR UPDATE USING (public.is_spmb_staff()) WITH CHECK (public.is_spmb_staff());
+CREATE POLICY "registrations_delete" ON public.registrations
+  FOR DELETE TO authenticated
+  USING ((SELECT private.is_admin()));
 
-DROP POLICY IF EXISTS "registrations_admin_delete" ON public.registrations;
-CREATE POLICY "registrations_admin_delete" ON public.registrations
-  FOR DELETE USING (public.is_admin());
-
-DROP POLICY IF EXISTS "reg_docs_select_own_or_staff" ON public.registration_documents;
-CREATE POLICY "reg_docs_select_own_or_staff" ON public.registration_documents
-  FOR SELECT USING (
-    public.is_spmb_staff()
+CREATE POLICY "reg_docs_select" ON public.registration_documents
+  FOR SELECT TO authenticated
+  USING (
+    (SELECT private.is_spmb_staff())
     OR EXISTS (
       SELECT 1 FROM public.registrations r
       WHERE r.id = registration_documents.registration_id
-        AND r.user_id = auth.uid()
+        AND r.user_id = (SELECT auth.uid())
     )
   );
 
-DROP POLICY IF EXISTS "reg_docs_student_insert_or_reupload" ON public.registration_documents;
-CREATE POLICY "reg_docs_student_insert_or_reupload" ON public.registration_documents
-  FOR INSERT WITH CHECK (
-    EXISTS (
+CREATE POLICY "reg_docs_insert" ON public.registration_documents
+  FOR INSERT TO authenticated
+  WITH CHECK (
+    (SELECT private.is_spmb_staff())
+    OR EXISTS (
       SELECT 1 FROM public.registrations r
       WHERE r.id = registration_documents.registration_id
-        AND r.user_id = auth.uid()
+        AND r.user_id = (SELECT auth.uid())
         AND r.status IN ('draft', 'revision_needed')
     )
   );
 
-DROP POLICY IF EXISTS "reg_docs_student_update_editable" ON public.registration_documents;
-CREATE POLICY "reg_docs_student_update_editable" ON public.registration_documents
-  FOR UPDATE USING (
-    EXISTS (
+CREATE POLICY "reg_docs_update" ON public.registration_documents
+  FOR UPDATE TO authenticated
+  USING (
+    (SELECT private.is_spmb_staff())
+    OR EXISTS (
       SELECT 1 FROM public.registrations r
       WHERE r.id = registration_documents.registration_id
-        AND r.user_id = auth.uid()
+        AND r.user_id = (SELECT auth.uid())
         AND r.status IN ('draft', 'revision_needed')
     )
   )
-  WITH CHECK (status = 'pending_verification');
+  WITH CHECK (
+    (SELECT private.is_spmb_staff())
+    OR status = 'pending_verification'
+  );
 
-DROP POLICY IF EXISTS "reg_docs_staff_review" ON public.registration_documents;
-CREATE POLICY "reg_docs_staff_review" ON public.registration_documents
-  FOR ALL USING (public.is_spmb_staff()) WITH CHECK (public.is_spmb_staff());
+CREATE POLICY "reg_docs_delete" ON public.registration_documents
+  FOR DELETE TO authenticated
+  USING ((SELECT private.is_spmb_staff()));
 
-DROP POLICY IF EXISTS "reg_logs_select_own_or_staff" ON public.registration_logs;
-CREATE POLICY "reg_logs_select_own_or_staff" ON public.registration_logs
-  FOR SELECT USING (
-    public.is_spmb_staff()
+CREATE POLICY "reg_logs_select" ON public.registration_logs
+  FOR SELECT TO authenticated
+  USING (
+    (SELECT private.is_spmb_staff())
     OR EXISTS (
       SELECT 1 FROM public.registrations r
       WHERE r.id = registration_logs.registration_id
-        AND r.user_id = auth.uid()
+        AND r.user_id = (SELECT auth.uid())
     )
   );
 
--- Public CMS bucket supports images and official school PDFs; private SPMB bucket requires Signed URLs.
 INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 VALUES
   (
@@ -764,59 +835,62 @@ ON CONFLICT (id) DO UPDATE SET
   file_size_limit = EXCLUDED.file_size_limit,
   allowed_mime_types = EXCLUDED.allowed_mime_types;
 
-DROP POLICY IF EXISTS "cms_public_select_all" ON storage.objects;
 CREATE POLICY "cms_public_select_all" ON storage.objects
-  FOR SELECT USING (bucket_id = 'cms-public');
+  FOR SELECT TO anon, authenticated
+  USING (bucket_id = 'cms-public');
 
-DROP POLICY IF EXISTS "cms_public_staff_insert" ON storage.objects;
 CREATE POLICY "cms_public_staff_insert" ON storage.objects
-  FOR INSERT WITH CHECK (bucket_id = 'cms-public' AND public.is_cms_staff());
+  FOR INSERT TO authenticated
+  WITH CHECK (bucket_id = 'cms-public' AND (SELECT private.is_cms_staff()));
 
-DROP POLICY IF EXISTS "cms_public_staff_update" ON storage.objects;
 CREATE POLICY "cms_public_staff_update" ON storage.objects
-  FOR UPDATE USING (bucket_id = 'cms-public' AND public.is_cms_staff());
+  FOR UPDATE TO authenticated
+  USING (bucket_id = 'cms-public' AND (SELECT private.is_cms_staff()))
+  WITH CHECK (bucket_id = 'cms-public' AND (SELECT private.is_cms_staff()));
 
-DROP POLICY IF EXISTS "cms_public_staff_delete" ON storage.objects;
 CREATE POLICY "cms_public_staff_delete" ON storage.objects
-  FOR DELETE USING (bucket_id = 'cms-public' AND public.is_cms_staff());
+  FOR DELETE TO authenticated
+  USING (bucket_id = 'cms-public' AND (SELECT private.is_cms_staff()));
 
 -- Storage path convention for private SPMB documents: {auth.uid()}/{registration_id}/{doc_type}.{ext}
-DROP POLICY IF EXISTS "spmb_private_select_owner_or_staff" ON storage.objects;
 CREATE POLICY "spmb_private_select_owner_or_staff" ON storage.objects
-  FOR SELECT USING (
+  FOR SELECT TO authenticated
+  USING (
     bucket_id = 'spmb-private'
     AND (
-      public.is_spmb_staff()
-      OR (storage.foldername(name))[1] = auth.uid()::TEXT
+      (SELECT private.is_spmb_staff())
+      OR (storage.foldername(name))[1] = (SELECT auth.uid())::TEXT
     )
   );
 
-DROP POLICY IF EXISTS "spmb_private_owner_insert" ON storage.objects;
 CREATE POLICY "spmb_private_owner_insert" ON storage.objects
-  FOR INSERT WITH CHECK (
+  FOR INSERT TO authenticated
+  WITH CHECK (
     bucket_id = 'spmb-private'
-    AND (storage.foldername(name))[1] = auth.uid()::TEXT
+    AND (storage.foldername(name))[1] = (SELECT auth.uid())::TEXT
   );
 
-DROP POLICY IF EXISTS "spmb_private_owner_update" ON storage.objects;
 CREATE POLICY "spmb_private_owner_update" ON storage.objects
-  FOR UPDATE USING (
+  FOR UPDATE TO authenticated
+  USING (
     bucket_id = 'spmb-private'
-    AND (storage.foldername(name))[1] = auth.uid()::TEXT
+    AND (storage.foldername(name))[1] = (SELECT auth.uid())::TEXT
+  )
+  WITH CHECK (
+    bucket_id = 'spmb-private'
+    AND (storage.foldername(name))[1] = (SELECT auth.uid())::TEXT
   );
 
-DROP POLICY IF EXISTS "spmb_private_owner_or_admin_delete" ON storage.objects;
 CREATE POLICY "spmb_private_owner_or_admin_delete" ON storage.objects
-  FOR DELETE USING (
+  FOR DELETE TO authenticated
+  USING (
     bucket_id = 'spmb-private'
     AND (
-      public.is_admin()
-      OR (storage.foldername(name))[1] = auth.uid()::TEXT
+      (SELECT private.is_admin())
+      OR (storage.foldername(name))[1] = (SELECT auth.uid())::TEXT
     )
   );
 
 INSERT INTO public.site_settings (id)
 VALUES (1)
 ON CONFLICT (id) DO NOTHING;
-
-COMMIT;

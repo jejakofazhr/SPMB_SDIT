@@ -1,6 +1,6 @@
 # Pendaftaran per tahun ajaran dan koreksi SPMB
 
-13 Desember 2026 · Rancangan untuk persetujuan
+13 Desember 2026 · Pilihan A untuk pendaftaran tahunan
 
 ## Tujuan dan pilihan
 
@@ -11,7 +11,7 @@ Orang tua bisa memperbaiki kesalahan yang ditemukan panitia tanpa mengulang pend
 Pengguna meminta data tahun kemarin dibiarkan utuh. Gunakan hubungan pendaftaran → gelombang → tahun ajaran yang sudah ada. Tahun kalender pada nomor pendaftaran dan waktu input tidak menentukan tahun ajaran. Pemisahan berdasarkan relasi ini mempertahankan nomor, berkas, QR dan riwayat lama tanpa menyalin atau memindahkan data. Hindari membuat tabel baru per tahun karena akan memerlukan pemindahan data dan perubahan kueri setiap tahun.
 
 - Admin menyiapkan tahun baru beserta gelombang, jadwal dan kuota. Aktivasi dilakukan dalam satu transaksi. Jika gagal, tahun aktif sebelumnya tetap berlaku. Hanya satu tahun aktif. Tahun yang sudah selesai diarsipkan secara eksplisit, terpisah dari tahun mendatang yang masih dalam persiapan. Jangan aktifkan ulang arsip, pindahkan gelombang berisi pendaftar antar tahun atau hapus tahun yang sudah memiliki pendaftaran. Jangan mengubah data historis saat pemasangan fitur.
-- Orang tua memakai akun yang sama untuk memulai formulir kosong pada tahun aktif. Tampilkan pilihan gelombang yang terbuka sesuai waktu Jakarta dan kuota. Usulan awal mempertahankan batas saat ini, satu pendaftaran per akun per gelombang. Tampilkan semua pendaftaran dalam tahun terpilih dan pilih berdasarkan ID, tanpa mengambil baris terakhir lintas tahun. Jika belum ada tahun aktif, tampilkan informasi pendaftaran ditutup dan akses riwayat.
+- Satu akun hanya dapat mendaftarkan satu anak per tahun ajaran di seluruh gelombang. Lanjutkan draf yang sama. Selama masih draf, gelombang dapat diganti ke gelombang terbuka dalam tahun yang sama. Setelah dikirim, termasuk bila ditolak, jangan buat pendaftaran kedua. Akun yang sama dapat memulai formulir kosong pada tahun berikutnya. Tampilkan pilihan gelombang sesuai waktu Jakarta dan kuota. Baca riwayat berdasarkan tahun dan ID, termasuk bila arsip lama memuat lebih dari satu baris. Jika belum ada tahun aktif, tampilkan informasi pendaftaran ditutup dan akses riwayat.
 - Riwayat per tahun hanya-baca bagi pemilik dan panitia berwenang. Pertahankan hak unduh bukti sesuai status serta QR lama. Sediakan label tahun dan gelombang untuk riwayat dan PDF walau tahun nonaktif, tanpa membuka data siswa lain. Kunci mutasi pendaftaran, dokumen dan objek historis di server, database dan Storage, termasuk dari tab yang dibuka sebelum pergantian tahun.
 - Dashboard, antrean, pencarian, daftar, ringkasan, statistik, kuota dan ekspor memakai tahun aktif secara bawaan. Panitia dapat memilih tahun tertentu untuk melihat arsip dan mengunduh laporan dengan label tahun. Tanpa tahun aktif atau pilihan eksplisit, hasil kosong. Pastikan filter gelombang berasal dari tahun terpilih. Periksa kapasitas tahun dan gelombang dalam satu transaksi ketika menerima kiriman baru.
 

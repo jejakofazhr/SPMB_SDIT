@@ -431,9 +431,15 @@
           <div class="grid gap-6 lg:grid-cols-[300px_1fr]">
             <div class="rounded-2xl bg-[#0a362c] p-5 text-emerald-50">
               <div class="mb-5 flex items-center gap-2.5 border-b border-white/15 pb-4">
-                <span class="flex size-8 items-center justify-center rounded-lg bg-primary text-[10px] font-bold">
-                  [LOGO]
-                </span>
+                <img
+                  src={SCHOOL_IDENTITY.logoUrl}
+                  alt={`Logo ${SCHOOL_IDENTITY.name}`}
+                  width="36"
+                  height="36"
+                  loading="lazy"
+                  decoding="async"
+                  class="size-9 shrink-0 rounded-lg bg-white object-contain p-0.5"
+                />
                 <div>
                   <p class="font-display text-xs font-bold text-white">{SCHOOL_IDENTITY.shortName}</p>
                   <p class="text-[11px] text-emerald-200/80">Panel Admin Terpadu</p>

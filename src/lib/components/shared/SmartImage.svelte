@@ -11,6 +11,7 @@
     aspectClass?: string;
     fallbackLabel?: string;
     priority?: 'high' | 'auto';
+    zoomOnHover?: boolean;
     class?: string;
   }
 
@@ -22,6 +23,7 @@
     aspectClass = 'aspect-[4/3]',
     fallbackLabel = '[Foto]',
     priority = 'auto',
+    zoomOnHover = false,
     class: className = ''
   }: Props = $props();
 
@@ -63,7 +65,10 @@
         errored = true;
       }}
       class={cn(
-        'h-full w-full object-cover transition-opacity duration-200',
+        'h-full w-full object-cover',
+        zoomOnHover
+          ? 'transition-[opacity,transform] duration-300 ease-out group-hover:scale-[1.03]'
+          : 'transition-opacity duration-200',
         loaded ? 'opacity-100' : 'opacity-0'
       )}
     />
