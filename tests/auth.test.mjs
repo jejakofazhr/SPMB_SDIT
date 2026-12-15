@@ -73,13 +73,15 @@ test('signup ignores user-controlled role and username; existing admins retain a
 });
 
 test('signup reports validation, rate limits and outages without exposing duplicate email', () => {
-  for (const code of ['user_already_exists','email_exists','over_email_send_rate_limit',
-    'email_address_not_authorized','unexpected_failure']) {
+  for (const code of ['user_already_exists', 'email_exists']) {
     assert.equal(signupFailure({ code }), null);
   }
   assert.equal(signupFailure({ code: 'email_address_invalid' })?.status, 400);
   assert.equal(signupFailure({ code: 'over_request_rate_limit' })?.status, 429);
-  assert.equal(signupFailure({ name: 'AuthRetryableFetchError' })?.status, 503);
+  assert.equal(signupFailure({ code: 'over_email_send_rate_limit' })?.status, 429);
+  assert.equal(signupFailure({ code: 'email_address_not_authorized' })?.status, 503);
+  assert.equal(signupFailure({ code: 'unexpected_failure' })?.status, 503);
+  assert.equal(signupFailure({})?.status, 503);
 });
 
 test('public news categories are unique and exclude drafts', async () => {

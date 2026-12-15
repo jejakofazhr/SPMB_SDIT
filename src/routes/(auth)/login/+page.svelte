@@ -34,9 +34,8 @@
     {/if}
 
     {#if data.registered}
-      <Alert variant="info" title="Periksa email Anda">
-        <p>Periksa kotak masuk dan folder spam untuk tautan konfirmasi. Jika sudah memiliki akun, silakan masuk.</p>
-        <p class="mt-2">Jika email belum tiba, tunggu beberapa menit sebelum mencoba lagi. Layanan dapat membatasi pengiriman.</p>
+      <Alert variant="info" title="Masuk dengan akun SPMB">
+        Gunakan email dan kata sandi akun Anda.
       </Alert>
     {/if}
 

@@ -11,7 +11,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 };
 
 export const actions: Actions = {
-  default: async ({ request, locals, url }) => {
+  default: async ({ request, locals }) => {
     const formData = await request.formData();
     const raw = {
       full_name: String(formData.get('full_name') ?? ''),
@@ -55,20 +55,19 @@ export const actions: Actions = {
       });
     }
 
-    const { error } = await locals.supabase.auth.signUp({
+    const { data, error } = await locals.supabase.auth.signUp({
       email,
       password,
       options: {
-        emailRedirectTo: `${url.origin}/auth/confirm`,
         data: { full_name, phone }
       }
     });
 
     const failure = error && signupFailure(error);
-    if (error && error.code !== 'email_exists' && error.code !== 'user_already_exists' && failure?.status !== 400) {
-      console.error('SPMB signup failed', { code: error.code, status: error.status });
-    }
     if (failure) {
+      if (failure.status >= 500) {
+        console.error('SPMB signup failed', { code: error?.code, status: error?.status });
+      }
       return fail(failure.status, {
         values,
         fieldErrors: {} as Record<string, string[] | undefined>,
@@ -76,6 +75,7 @@ export const actions: Actions = {
       });
     }
 
+    if (data.session) throw redirect(303, '/portal');
     throw redirect(303, '/login?registered=1');
   }
 };

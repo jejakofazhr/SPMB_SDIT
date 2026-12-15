@@ -50,7 +50,7 @@ export const actions: Actions = {
       return fail(401, {
         identifier,
         fieldErrors: {} as Record<string, string[] | undefined>,
-        formError: 'Email, username, atau kata sandi tidak sesuai, atau akun belum terverifikasi.'
+      formError: 'Periksa kembali email atau username dan kata sandi Anda.'
       });
     }
 
