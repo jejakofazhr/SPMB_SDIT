@@ -1,6 +1,7 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { z } from 'zod';
 import { registerSchema } from '#lib/schemas/auth.schema';
+import { isInternalAuthEmail, signupFailure } from '#lib/server/auth-accounts';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals }) => {
@@ -34,40 +35,44 @@ export const actions: Actions = {
       });
     }
 
+    const { full_name, phone, email, password } = parsed.data;
+    const values = { full_name, phone, email };
+
+    if (isInternalAuthEmail(email)) {
+      const fieldErrors: Record<string, string[] | undefined> = { email: ['Gunakan alamat email yang dapat menerima pesan.'] };
+      return fail(400, {
+        values,
+        fieldErrors,
+        formError: 'Periksa kembali alamat email yang Anda masukkan.'
+      });
+    }
+
     if (!locals.supabase) {
       return fail(503, {
-        values: {
-          full_name: parsed.data.full_name,
-          phone: parsed.data.phone,
-          email: parsed.data.email
-        },
+        values,
         fieldErrors: {} as Record<string, string[] | undefined>,
-        formError:
-          'Koneksi Supabase belum dikonfigurasi pada file .env. Atur kredensial Supabase untuk mengaktifkan pendaftaran akun.'
+        formError: 'Layanan pendaftaran sedang mengalami gangguan. Silakan coba lagi nanti.'
       });
     }
 
     const { error } = await locals.supabase.auth.signUp({
-      email: parsed.data.email,
-      password: parsed.data.password,
+      email,
+      password,
       options: {
-        emailRedirectTo: `${url.origin}/auth/callback?next=/portal`,
-        data: {
-          full_name: parsed.data.full_name,
-          phone: parsed.data.phone
-        }
+        emailRedirectTo: `${url.origin}/auth/confirm`,
+        data: { full_name, phone }
       }
     });
 
-    if (error) {
-      return fail(400, {
-        values: {
-          full_name: parsed.data.full_name,
-          phone: parsed.data.phone,
-          email: parsed.data.email
-        },
+    const failure = error && signupFailure(error);
+    if (error && error.code !== 'email_exists' && error.code !== 'user_already_exists' && failure?.status !== 400) {
+      console.error('SPMB signup failed', { code: error.code, status: error.status });
+    }
+    if (failure) {
+      return fail(failure.status, {
+        values,
         fieldErrors: {} as Record<string, string[] | undefined>,
-        formError: 'Pendaftaran akun gagal diproses. Pastikan email belum terdaftar.'
+        formError: failure.message
       });
     }
 

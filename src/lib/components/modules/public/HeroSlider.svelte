@@ -5,10 +5,11 @@
   import type { AcademicYear, HeroSlide, RegistrationWave } from '#lib/types/database.types';
 
   interface Props {
-    slides: HeroSlide[];
+    slides: Pick<HeroSlide, 'id' | 'eyebrow' | 'title' | 'subtitle' | 'image_url' |
+      'primary_cta_label' | 'primary_cta_url' | 'secondary_cta_label' | 'secondary_cta_url'>[];
     settings: ResolvedSiteSettings;
-    activeYear: AcademicYear | null;
-    activeWave: RegistrationWave | null;
+    activeYear: Pick<AcademicYear, 'name'> | null;
+    activeWave: Pick<RegistrationWave, 'name' | 'quota'> | null;
   }
 
   let { slides, settings, activeYear, activeWave }: Props = $props();

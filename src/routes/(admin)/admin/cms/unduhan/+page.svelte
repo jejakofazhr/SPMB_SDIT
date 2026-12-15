@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { enhance } from '$app/forms';
+  import { pendingForm } from '#lib/actions/pending-form';
   import { ExternalLink, FileText, Pencil, Trash2 } from '@lucide/svelte';
   import { EmptyState, MediaUploader, SectionHeader } from '#lib/components/shared';
   import { Alert } from '#lib/components/ui/alert';
@@ -54,7 +54,6 @@
     eyebrow="CMS Profil & Publikasi"
     headingLevel="h1"
     title="Pusat Unduhan Dokumen Resmi (PDF)"
-    subtitle="Unggah brosur SPMB, kalender akademik, dan surat edaran resmi ke bucket cms-public."
     actionLabel="Lihat /unduhan"
     actionHref="/unduhan"
   />
@@ -70,13 +69,13 @@
     <Card class="h-fit">
       <CardHeader>
         <CardTitle>{editing ? 'Sunting Dokumen PDF' : 'Tambah Dokumen PDF Baru'}</CardTitle>
-        <CardDescription>Berkas PDF maksimal 5 MB disimpan pada bucket publik.</CardDescription>
+        <CardDescription>Ukuran berkas PDF maksimal 5 MB.</CardDescription>
       </CardHeader>
       <CardContent>
         <form
           method="POST"
           action="?/save"
-          use:enhance={() => {
+          use:pendingForm={() => {
             return async ({ result, update }) => {
               await update();
               if (result.type === 'success') resetForm();
@@ -142,7 +141,7 @@
           </label>
 
           <div class="flex flex-wrap gap-2">
-            <Button type="submit">{editing ? 'Perbarui Dokumen' : 'Simpan Dokumen'}</Button>
+            <Button type="submit" pendingLabel="Menyimpan…">{editing ? 'Perbarui Dokumen' : 'Simpan Dokumen'}</Button>
             {#if editing}
               <Button type="button" variant="outline" onclick={resetForm}>Batal</Button>
             {/if}
@@ -187,9 +186,9 @@
                   <Pencil class="size-3.5" strokeWidth={1.75} aria-hidden="true" />
                   Ubah
                 </Button>
-                <form method="POST" action="?/delete" use:enhance>
+                <form method="POST" action="?/delete" use:pendingForm>
                   <input type="hidden" name="id" value={item.id} />
-                  <Button type="submit" variant="destructive" size="sm" aria-label={`Hapus ${item.title}`}>
+                  <Button type="submit" pendingLabel="Menghapus…" variant="destructive" size="sm" aria-label={`Hapus ${item.title}`}>
                     <Trash2 class="size-3.5" strokeWidth={1.75} aria-hidden="true" />
                   </Button>
                 </form>

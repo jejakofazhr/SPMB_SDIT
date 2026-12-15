@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { enhance } from '$app/forms';
+  import { pendingForm } from '#lib/actions/pending-form';
   import { Pencil, Trash2 } from '@lucide/svelte';
   import { EmptyState, SectionHeader, StatusBadge } from '#lib/components/shared';
   import { Alert } from '#lib/components/ui/alert';
@@ -38,7 +38,6 @@
     eyebrow="CMS Profil & Publikasi"
     headingLevel="h1"
     title="Agenda & Kalender Sekolah"
-    subtitle="Jadwal yang disimpan otomatis tampil di widget Beranda dan mendukung ekspor .ics."
     actionLabel="Lihat /agendas"
     actionHref="/agendas"
   />
@@ -59,7 +58,7 @@
         <form
           method="POST"
           action="?/save"
-          use:enhance={() => {
+          use:pendingForm={() => {
             return async ({ result, update }) => {
               await update();
               if (result.type === 'success') editing = null;
@@ -108,7 +107,7 @@
             Tandai sebagai agenda utama
           </label>
           <div class="flex gap-2">
-            <Button type="submit">{editing ? 'Perbarui Agenda' : 'Simpan Agenda'}</Button>
+            <Button type="submit" pendingLabel="Menyimpan…">{editing ? 'Perbarui Agenda' : 'Simpan Agenda'}</Button>
             {#if editing}
               <Button type="button" variant="outline" onclick={() => { editing = null; }}>Batal</Button>
             {/if}
@@ -141,9 +140,9 @@
                 <Button type="button" variant="outline" size="sm" onclick={() => { editing = agenda; }} aria-label={`Sunting ${agenda.title}`}>
                   <Pencil class="size-3.5" strokeWidth={1.75} aria-hidden="true" />
                 </Button>
-                <form method="POST" action="?/delete" use:enhance>
+                <form method="POST" action="?/delete" use:pendingForm>
                   <input type="hidden" name="id" value={agenda.id} />
-                  <Button type="submit" variant="destructive" size="sm" aria-label={`Hapus ${agenda.title}`}>
+                  <Button type="submit" pendingLabel="Menghapus…" variant="destructive" size="sm" aria-label={`Hapus ${agenda.title}`}>
                     <Trash2 class="size-3.5" strokeWidth={1.75} aria-hidden="true" />
                   </Button>
                 </form>

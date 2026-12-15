@@ -30,7 +30,6 @@
     <SectionHeader
       headingLevel="h1"
       title="Ekstrakurikuler & Pengembangan Bakat"
-      subtitle="Kegiatan pembinaan minat, olahraga, seni, pramuka, dan keterampilan peserta didik."
     />
   </div>
 </section>

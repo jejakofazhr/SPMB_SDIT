@@ -75,7 +75,6 @@
     <SectionHeader
       headingLevel="h1"
       title="Pendidik & Tenaga Kependidikan"
-      subtitle={`Jajaran pimpinan, wali kelas, pembina tahfidz Al-Quran, dan staf pendamping ${data.settings.schoolName}.`}
     />
   </div>
 </section>

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { enhance } from '$app/forms';
+  import { pendingForm } from '#lib/actions/pending-form';
   import { Mail } from '@lucide/svelte';
   import { Alert } from '#lib/components/ui/alert';
   import { Button } from '#lib/components/ui/button';
@@ -15,7 +15,6 @@
   }
 
   let { data, form }: Props = $props();
-  let submitting = $state(false);
 </script>
 
 <svelte:head>
@@ -24,20 +23,16 @@
 
 <Card class="shadow-sm">
   <CardHeader class="space-y-1.5">
-    <p class="text-xs font-semibold uppercase tracking-[0.08em] text-primary">
-      Pemulihan Akses
-    </p>
     <CardTitle as="h1" class="text-2xl text-foreground">Lupa Kata Sandi</CardTitle>
     <CardDescription>
       Masukkan email akun terdaftar untuk menerima tautan pemulihan kata sandi.
+      Untuk akun dengan username, hubungi admin sekolah.
     </CardDescription>
   </CardHeader>
 
   <CardContent class="space-y-5">
     {#if !data.supabaseConfigured}
-      <Alert variant="warning" title="Mode fondasi lokal aktif">
-        Kredensial Supabase belum diatur pada file <code>.env</code>. Validasi email tetap aktif.
-      </Alert>
+      <Alert variant="warning" title="Layanan pemulihan tidak tersedia">Silakan coba lagi nanti.</Alert>
     {/if}
 
     {#if form?.sent}
@@ -56,13 +51,7 @@
     <form
       method="POST"
       novalidate
-      use:enhance={() => {
-        submitting = true;
-        return async ({ update }) => {
-          submitting = false;
-          await update();
-        };
-      }}
+      use:pendingForm
       class="space-y-4"
     >
       <div class="space-y-1.5">
@@ -85,9 +74,9 @@
         {/if}
       </div>
 
-      <Button type="submit" class="w-full" disabled={submitting}>
+      <Button type="submit" class="w-full" pendingLabel="Mengirim tautan…">
         <Mail class="size-4" strokeWidth={1.75} aria-hidden="true" />
-        {submitting ? 'Mengirim tautan...' : 'Kirim Tautan Pemulihan'}
+        Kirim Tautan Pemulihan
       </Button>
     </form>
 

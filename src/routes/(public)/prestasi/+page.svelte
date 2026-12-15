@@ -40,7 +40,6 @@
     <SectionHeader
       headingLevel="h1"
       title="Prestasi Membanggakan"
-      subtitle="Dokumentasi pencapaian peserta didik di berbagai tingkat kompetisi."
     />
   </div>
 </section>

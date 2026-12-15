@@ -84,7 +84,6 @@
       <SectionHeader
         eyebrow="Jadwal & Kuota Aktif"
         title={data.activeYear ? `Tahun Ajaran ${data.activeYear.name}` : 'Gelombang Pendaftaran'}
-        subtitle="Status gelombang ditarik langsung dari pengaturan SPMB panitia sekolah."
       />
 
       {#if data.activeYear && data.waves.length > 0}

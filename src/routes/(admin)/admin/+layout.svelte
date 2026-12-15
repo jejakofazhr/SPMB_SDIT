@@ -2,6 +2,7 @@
   import { ExternalLink, LogOut, Menu, Search, X } from '@lucide/svelte';
   import type { Snippet } from 'svelte';
   import { page } from '$app/state';
+  import { pendingForm } from '#lib/actions/pending-form';
   import { CommandPalette } from '#lib/components/modules/admin';
   import { Button } from '#lib/components/ui/button';
   import { filterAdminNavByRole, SCHOOL_IDENTITY } from '#lib/config/navigation';
@@ -52,7 +53,6 @@
           {#each group.items as item}
             {@const active = isNavActive(item.href)}
             <li>
-              {#if item.milestone <= 3}
                 <a
                   href={navHref(item.href)}
                   onclick={() => (sidebarOpen = false)}
@@ -70,16 +70,6 @@
                     </span>
                   {/if}
                 </a>
-              {:else}
-                <div
-                  class="flex min-h-11 items-center justify-between gap-2 rounded-lg px-2.5 text-sm text-muted-foreground"
-                >
-                  <span class="truncate">{item.label}</span>
-                  <span class="shrink-0 rounded-full border border-border px-2 py-0.5 text-[10px] font-semibold">
-                    Tahap M{item.milestone}
-                  </span>
-                </div>
-              {/if}
             </li>
           {/each}
         </ul>
@@ -89,8 +79,8 @@
 {/snippet}
 
 {#snippet logoutForm()}
-  <form method="POST" action="/auth/logout">
-    <Button type="submit" variant="outline" size="sm" class="w-full">
+  <form method="POST" action="/auth/logout" use:pendingForm>
+    <Button type="submit" variant="outline" size="sm" class="w-full" pendingLabel="Keluar…">
       <LogOut class="size-3.5" strokeWidth={1.75} aria-hidden="true" />
       Keluar
     </Button>
@@ -115,7 +105,6 @@
           <p class="truncate font-display text-sm font-bold text-card-foreground">
             {SCHOOL_IDENTITY.shortName}
           </p>
-          <p class="truncate text-xs text-muted-foreground">Panel Admin Terpadu</p>
         </div>
       </div>
 

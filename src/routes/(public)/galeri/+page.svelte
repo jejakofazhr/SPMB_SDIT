@@ -48,7 +48,6 @@
     <SectionHeader
       headingLevel="h1"
       title="Galeri Foto & Video Kegiatan"
-      subtitle="Dokumentasi kegiatan belajar, upacara, peringatan hari besar, dan aktivitas siswa."
     />
   </div>
 </section>

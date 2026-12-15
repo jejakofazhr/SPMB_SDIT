@@ -1,23 +1,17 @@
 import { getActiveWaveContext } from '#lib/server/services/spmb.service';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type {
-  AcademicYear,
   Achievement,
   Agenda,
   Database,
   Extracurricular,
-  HeroSlide,
   MediaGallery,
-  Post,
-  Program,
   PublicDownload,
-  RegistrationWave,
   SchoolProfile,
   SchoolStat,
   SiteSettings,
   SocialLinks,
-  StaffMember,
-  Testimonial
+  StaffMember
 } from '#lib/types/database.types';
 import { SCHOOL_IDENTITY } from '#lib/config/navigation';
 import {
@@ -27,7 +21,6 @@ import {
 } from '#lib/utils/slug';
 
 export interface ResolvedSiteSettings {
-  raw: SiteSettings | null;
   schoolName: string;
   tagline: string;
   logoUrl: string | null;
@@ -49,10 +42,9 @@ export interface ResolvedSiteSettings {
   stats: SchoolStat[];
 }
 
-export function resolveSiteSettings(row: SiteSettings | null): ResolvedSiteSettings {
+export function resolveSiteSettings(row: Partial<SiteSettings> | null): ResolvedSiteSettings {
   const schoolProfile = normalizeSchoolProfile(row?.school_profile);
   return {
-    raw: row,
     schoolName: row?.school_name?.trim() || 'SDIT Insan Mulia Banyumas',
     tagline: row?.tagline?.trim() || '',
     logoUrl: row?.logo_url || SCHOOL_IDENTITY.logoUrl,
@@ -75,30 +67,32 @@ export function resolveSiteSettings(row: SiteSettings | null): ResolvedSiteSetti
   };
 }
 
+const navigationSettings = 'school_name,tagline,logo_url,address,email,phone,whatsapp_number,social_links';
+
 export async function getSiteSettings(
-  supabase: SupabaseClient<Database> | null
+  supabase: SupabaseClient<Database> | null,
+  scope: 'all' | 'home' | 'profile' | 'navigation' = 'all'
 ): Promise<ResolvedSiteSettings> {
   if (!supabase) return resolveSiteSettings(null);
-  const { data } = await supabase.from('site_settings').select('*').eq('id', 1).maybeSingle();
+  const columns = {
+    all: '*',
+    home: `${navigationSettings},principal_name,principal_title,principal_photo_url,principal_quote,principal_message,cta_eyebrow,cta_title,cta_subtitle,stats,show_principal_message:school_profile->show_principal_message`,
+    profile: `${navigationSettings},school_profile`,
+    navigation: navigationSettings
+  } as const;
+  const { data } = await supabase.from('site_settings').select(columns[scope]).eq('id', 1)
+    .maybeSingle().overrideTypes<Partial<SiteSettings> & { show_principal_message?: boolean }, { merge: false }>();
+  if (data && scope === 'home') {
+    return resolveSiteSettings({ ...data, school_profile: { show_principal_message: data.show_principal_message } });
+  }
   return resolveSiteSettings(data ?? null);
 }
 
-export interface HomePageData {
-  heroSlides: HeroSlide[];
-  posts: Post[];
-  agendas: Agenda[];
-  programs: Program[];
-  achievements: Achievement[];
-  extracurriculars: Extracurricular[];
-  galleries: MediaGallery[];
-  testimonials: Testimonial[];
-  activeYear: AcademicYear | null;
-  activeWave: RegistrationWave | null;
-}
+export const POST_CARD_COLUMNS = 'slug,title,excerpt,cover_image_url,category,published_at';
 
 export async function getHomePageData(
   supabase: SupabaseClient<Database> | null
-): Promise<HomePageData> {
+) {
   if (!supabase) {
     return {
       heroSlides: [],
@@ -114,70 +108,76 @@ export async function getHomePageData(
     };
   }
 
+  const hero = supabase.from('hero_slides')
+    .select('id,eyebrow,title,subtitle,image_url,primary_cta_label,primary_cta_url,secondary_cta_label,secondary_cta_url')
+    .eq('is_active', true)
+    .order('sort_order', { ascending: true })
+    .then(async ({ data }) => {
+      const slides = data ?? [];
+      const availability = slides.length === 0 ? await getActiveWaveContext(supabase) : null;
+      return { slides, availability };
+    });
+
   const [
-    heroRes,
+    { slides, availability },
     postsRes,
     agendasRes,
     programsRes,
     achievementsRes,
     ekskulRes,
     galleriesRes,
-    testimonialsRes,
-    waveContext
+    testimonialsRes
   ] = await Promise.all([
-    supabase
-      .from('hero_slides')
-      .select('*')
-      .eq('is_active', true)
-      .order('sort_order', { ascending: true }),
+    hero,
     supabase
       .from('posts')
-      .select('*')
+      .select(POST_CARD_COLUMNS)
       .eq('status', 'published')
       .order('published_at', { ascending: false })
       .limit(3),
     supabase
       .from('agendas')
-      .select('*')
+      .select('title,status,start_at,location')
       .in('status', ['upcoming', 'ongoing'])
       .order('start_at', { ascending: true })
       .limit(4),
     supabase
       .from('programs')
-      .select('*')
+      .select('title,description,icon_theme')
       .eq('is_active', true)
       .order('sort_order', { ascending: true })
       .limit(6),
     supabase
       .from('achievements')
-      .select('*')
+      .select('title,image_url,rank_badge,level,student_or_team,achieved_at')
       .eq('status', 'published')
       .order('achieved_at', { ascending: false })
       .limit(4),
     supabase
       .from('extracurriculars')
-      .select('*')
+      .select('name,icon_theme,schedule,coach_name')
       .eq('is_active', true)
       .order('sort_order', { ascending: true })
       .limit(6),
     supabase
       .from('media_galleries')
-      .select('*')
+      .select('type,media_url,thumbnail_url,video_embed_url,title,category,description')
       .eq('status', 'published')
       .order('event_date', { ascending: false })
       .limit(8),
     supabase
       .from('testimonials')
-      .select('*')
+      .select('rating,content,author_name,author_role')
       .eq('status', 'published')
       .eq('is_featured', true)
       .order('created_at', { ascending: false })
-      .limit(3),
-    getActiveWaveContext(supabase)
+      .limit(3)
   ]);
 
+  const year = availability?.activeYear;
+  const wave = availability?.waves[0];
   return {
-    heroSlides: heroRes.data ?? [],
+    heroSlides: slides,
     posts: postsRes.data ?? [],
     agendas: agendasRes.data ?? [],
     programs: programsRes.data ?? [],
@@ -185,8 +185,8 @@ export async function getHomePageData(
     extracurriculars: ekskulRes.data ?? [],
     galleries: galleriesRes.data ?? [],
     testimonials: testimonialsRes.data ?? [],
-    activeYear: waveContext.activeYear,
-    activeWave: waveContext.waves[0] ?? null
+    activeYear: year ? { name: year.name } : null,
+    activeWave: wave ? { name: wave.name, quota: wave.quota } : null
   };
 }
 

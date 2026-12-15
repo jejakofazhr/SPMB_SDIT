@@ -1,9 +1,9 @@
 <script lang="ts">
-  import { enhance } from '$app/forms';
+  import { pendingForm } from '#lib/actions/pending-form';
   import { Eye, EyeOff, LogIn } from '@lucide/svelte';
   import { Alert } from '#lib/components/ui/alert';
   import { Button } from '#lib/components/ui/button';
-  import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '#lib/components/ui/card';
+  import { Card, CardContent, CardHeader, CardTitle } from '#lib/components/ui/card';
   import { Input } from '#lib/components/ui/input';
   import { Label } from '#lib/components/ui/label';
   import { SCHOOL_IDENTITY } from '#lib/config/navigation';
@@ -17,7 +17,6 @@
   let { data, form }: Props = $props();
 
   let showPassword = $state(false);
-  let submitting = $state(false);
 </script>
 
 <svelte:head>
@@ -27,29 +26,22 @@
 <Card class="rounded-2xl shadow-sm">
   <CardHeader class="space-y-2 p-6 pb-4 sm:px-8 sm:pt-8">
     <CardTitle as="h1" class="text-2xl text-foreground">Masuk ke portal sekolah</CardTitle>
-    <CardDescription>
-      Gunakan email dan kata sandi akun sekolah Anda.
-    </CardDescription>
   </CardHeader>
 
   <CardContent class="space-y-6 px-6 pb-6 sm:px-8 sm:pb-8">
     {#if !data.supabaseConfigured}
-      <Alert variant="warning" title="Mode fondasi lokal aktif">
-        Kredensial Supabase belum diatur pada file <code>.env</code>. Validasi formulir tetap aktif
-        untuk pengujian antarmuka.
-      </Alert>
+      <Alert variant="warning" title="Layanan masuk sedang tidak tersedia">Silakan coba lagi nanti.</Alert>
     {/if}
 
     {#if data.registered}
-      <Alert variant="success" title="Pendaftaran akun berhasil">
-        Periksa email Anda untuk tautan konfirmasi, lalu masuk menggunakan akun yang baru dibuat.
+      <Alert variant="info" title="Periksa email Anda">
+        <p>Periksa kotak masuk dan folder spam untuk tautan konfirmasi. Jika sudah memiliki akun, silakan masuk.</p>
+        <p class="mt-2">Jika email belum tiba, tunggu beberapa menit sebelum mencoba lagi. Layanan dapat membatasi pengiriman.</p>
       </Alert>
     {/if}
 
     {#if data.next}
-      <Alert variant="info" title="Autentikasi diperlukan">
-        Masuk terlebih dahulu untuk mengakses halaman <code>{data.next}</code>.
-      </Alert>
+      <Alert variant="info" title="Masuk untuk melanjutkan" />
     {/if}
 
     {#if form?.formError}
@@ -61,13 +53,7 @@
     <form
       method="POST"
       novalidate
-      use:enhance={() => {
-        submitting = true;
-        return async ({ update }) => {
-          submitting = false;
-          await update();
-        };
-      }}
+      use:pendingForm
       class="space-y-5"
     >
       {#if data.next}
@@ -75,22 +61,23 @@
       {/if}
 
       <div class="space-y-1.5">
-        <Label for="login-email">Alamat Email</Label>
+        <Label for="login-identifier">Email atau username</Label>
         <Input
-          id="login-email"
-          name="email"
-          type="email"
-          autocomplete="email"
-          placeholder="email@contoh.com"
+          id="login-identifier"
+          name="identifier"
+          type="text"
+          autocomplete="username"
+          autocapitalize="none"
+          spellcheck={false}
           class="min-h-12 text-base"
-          value={form?.email ?? ''}
-          aria-invalid={Boolean(form?.fieldErrors?.email)}
-          aria-describedby={form?.fieldErrors?.email ? 'login-email-error' : undefined}
+          value={form?.identifier ?? ''}
+          aria-invalid={Boolean(form?.fieldErrors?.identifier)}
+          aria-describedby={form?.fieldErrors?.identifier ? 'login-identifier-error' : undefined}
           required
         />
-        {#if form?.fieldErrors?.email?.[0]}
-          <p id="login-email-error" class="text-xs font-medium text-destructive">
-            {form.fieldErrors.email[0]}
+        {#if form?.fieldErrors?.identifier?.[0]}
+          <p id="login-identifier-error" class="text-xs font-medium text-destructive">
+            {form.fieldErrors.identifier[0]}
           </p>
         {/if}
       </div>
@@ -142,16 +129,16 @@
         {/if}
       </div>
 
-      <Button type="submit" class="min-h-12 w-full rounded-xl" disabled={submitting}>
+      <Button type="submit" class="min-h-12 w-full rounded-xl" pendingLabel="Memeriksa akun…">
         <LogIn class="size-4" strokeWidth={1.75} aria-hidden="true" />
-        {submitting ? 'Memeriksa akun...' : 'Masuk Portal'}
+        Masuk Portal
       </Button>
     </form>
 
     <div class="border-t border-border pt-4 text-center text-sm text-muted-foreground">
       Belum memiliki akun pendaftar SPMB?
       <a href="/register" class="font-semibold text-primary underline-offset-4 hover:underline">
-        Buat Akun Pendaftar
+        Daftar Akun SPMB
       </a>
     </div>
   </CardContent>

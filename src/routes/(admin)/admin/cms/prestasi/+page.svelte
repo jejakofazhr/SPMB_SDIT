@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { enhance } from '$app/forms';
+  import { pendingForm } from '#lib/actions/pending-form';
   import { Pencil, Trash2 } from '@lucide/svelte';
   import { EmptyState, MediaUploader, SectionHeader, StatusBadge } from '#lib/components/shared';
   import { Alert } from '#lib/components/ui/alert';
@@ -38,7 +38,6 @@
     eyebrow="CMS Profil & Publikasi"
     headingLevel="h1"
     title="Prestasi & Ekstrakurikuler"
-    subtitle="Kelola dokumentasi capaian lomba siswa dan daftar kegiatan ekstrakurikuler."
     actionLabel="Lihat /prestasi"
     actionHref="/prestasi"
   />
@@ -66,7 +65,7 @@
             <form
               method="POST"
               action="?/saveAchievement"
-              use:enhance={() => {
+              use:pendingForm={() => {
                 return async ({ result, update }) => {
                   await update();
                   if (result.type === 'success') {
@@ -153,7 +152,7 @@
                 </select>
               </div>
               <div class="flex gap-2">
-                <Button type="submit">{editingAch ? 'Perbarui' : 'Simpan Prestasi'}</Button>
+                <Button type="submit" pendingLabel="Menyimpan…">{editingAch ? 'Perbarui' : 'Simpan Prestasi'}</Button>
                 {#if editingAch}
                   <Button
                     type="button"
@@ -201,9 +200,9 @@
                     >
                       <Pencil class="size-3.5" strokeWidth={1.75} aria-hidden="true" />
                     </Button>
-                    <form method="POST" action="?/deleteAchievement" use:enhance>
+                    <form method="POST" action="?/deleteAchievement" use:pendingForm>
                       <input type="hidden" name="id" value={item.id} />
-                      <Button type="submit" variant="destructive" size="sm" aria-label={`Hapus ${item.title}`}>
+                      <Button type="submit" pendingLabel="Menghapus…" variant="destructive" size="sm" aria-label={`Hapus ${item.title}`}>
                         <Trash2 class="size-3.5" strokeWidth={1.75} aria-hidden="true" />
                       </Button>
                     </form>
@@ -228,7 +227,7 @@
             <form
               method="POST"
               action="?/saveExtracurricular"
-              use:enhance={() => {
+              use:pendingForm={() => {
                 return async ({ result, update }) => {
                   await update();
                   if (result.type === 'success') {
@@ -295,7 +294,7 @@
                 Aktif ditampilkan
               </label>
               <div class="flex gap-2">
-                <Button type="submit">{editingEks ? 'Perbarui' : 'Simpan Ekskul'}</Button>
+                <Button type="submit" pendingLabel="Menyimpan…">{editingEks ? 'Perbarui' : 'Simpan Ekskul'}</Button>
                 {#if editingEks}
                   <Button
                     type="button"
@@ -338,9 +337,9 @@
                     >
                       <Pencil class="size-3.5" strokeWidth={1.75} aria-hidden="true" />
                     </Button>
-                    <form method="POST" action="?/deleteExtracurricular" use:enhance>
+                    <form method="POST" action="?/deleteExtracurricular" use:pendingForm>
                       <input type="hidden" name="id" value={item.id} />
-                      <Button type="submit" variant="destructive" size="sm" aria-label={`Hapus ${item.name}`}>
+                      <Button type="submit" pendingLabel="Menghapus…" variant="destructive" size="sm" aria-label={`Hapus ${item.name}`}>
                         <Trash2 class="size-3.5" strokeWidth={1.75} aria-hidden="true" />
                       </Button>
                     </form>

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { enhance } from '$app/forms';
+  import { pendingForm } from '#lib/actions/pending-form';
   import { invalidateAll } from '$app/navigation';
   import { Check, Copy, Pencil, Trash2 } from '@lucide/svelte';
   import {
@@ -72,7 +72,6 @@
     eyebrow="CMS Profil & Publikasi"
     headingLevel="h1"
     title="Galeri Kegiatan & Media Library"
-    subtitle="Kelola album foto, tautan video YouTube, dan pustaka berkas cms-public yang dapat digunakan ulang lintas modul."
     actionLabel="Lihat /galeri"
     actionHref="/galeri"
   />
@@ -100,7 +99,7 @@
             <form
               method="POST"
               action="?/saveGallery"
-              use:enhance={() => {
+              use:pendingForm={() => {
                 return async ({ result, update }) => {
                   await update();
                   if (result.type === 'success') resetForm();
@@ -188,7 +187,7 @@
               </div>
 
               <div class="flex gap-2">
-                <Button type="submit">{editing ? 'Perbarui' : 'Simpan Galeri'}</Button>
+                <Button type="submit" pendingLabel="Menyimpan…">{editing ? 'Perbarui' : 'Simpan Galeri'}</Button>
                 {#if editing}
                   <Button type="button" variant="outline" onclick={resetForm}>Batal</Button>
                 {/if}
@@ -217,9 +216,9 @@
                     <Button type="button" variant="outline" size="sm" onclick={() => startEdit(item)} aria-label={`Sunting ${item.title}`}>
                       <Pencil class="size-3.5" strokeWidth={1.75} aria-hidden="true" />
                     </Button>
-                    <form method="POST" action="?/deleteGallery" use:enhance>
+                    <form method="POST" action="?/deleteGallery" use:pendingForm>
                       <input type="hidden" name="id" value={item.id} />
-                      <Button type="submit" variant="destructive" size="sm" aria-label={`Hapus ${item.title}`}>
+                      <Button type="submit" pendingLabel="Menghapus…" variant="destructive" size="sm" aria-label={`Hapus ${item.title}`}>
                         <Trash2 class="size-3.5" strokeWidth={1.75} aria-hidden="true" />
                       </Button>
                     </form>
@@ -238,7 +237,7 @@
       <MediaUploader
         folder="library"
         accept="image/jpeg,image/png,image/webp,image/svg+xml,application/pdf"
-        label="Unggah Aset Baru ke Media Library (cms-public)"
+        label="Unggah Berkas Baru"
         helperText="Salin URL berkas setelah diunggah untuk dipakai ulang di Berita, Profil, atau Hero."
         onUploaded={async () => {
           await invalidateAll();
@@ -283,9 +282,9 @@
                       Salin URL
                     {/if}
                   </Button>
-                  <form method="POST" action="?/deleteAsset" use:enhance>
+                  <form method="POST" action="?/deleteAsset" use:pendingForm>
                     <input type="hidden" name="storage_path" value={asset.storage_path} />
-                    <Button type="submit" variant="destructive" size="sm" aria-label={`Hapus berkas ${asset.file_name}`}>
+                    <Button type="submit" pendingLabel="Menghapus…" variant="destructive" size="sm" aria-label={`Hapus berkas ${asset.file_name}`}>
                       <Trash2 class="size-3.5" strokeWidth={1.75} aria-hidden="true" />
                     </Button>
                   </form>

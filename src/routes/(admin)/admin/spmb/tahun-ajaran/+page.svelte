@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { enhance } from '$app/forms';
+  import { pendingForm } from '#lib/actions/pending-form';
   import { Pencil, Trash2 } from '@lucide/svelte';
   import { EmptyState, SectionHeader } from '#lib/components/shared';
   import { Alert } from '#lib/components/ui/alert';
@@ -76,7 +76,7 @@
             <form
               method="POST"
               action="?/saveYear"
-              use:enhance={() => {
+              use:pendingForm={() => {
                 return async ({ result, update }) => {
                   await update();
                   if (result.type === 'success') editingYear = null;
@@ -138,7 +138,7 @@
                 {editingYear?.is_active ? 'Tetap aktif (hapus centang untuk mengarsipkan permanen)' : 'Aktifkan tahun ajaran'}
               </label>
               <div class="flex gap-2">
-                <Button type="submit">{editingYear ? 'Perbarui' : 'Simpan Tahun Ajaran'}</Button>
+                <Button type="submit" pendingLabel="Menyimpan…">{editingYear ? 'Perbarui' : 'Simpan Tahun Ajaran'}</Button>
                 {#if editingYear}
                   <Button type="button" variant="outline" onclick={() => { editingYear = null; }}>
                     Batal
@@ -173,9 +173,9 @@
                       Sunting
                     </Button>
                     {#if !year.is_active}
-                    <form method="POST" action="?/deleteYear" use:enhance>
+                    <form method="POST" action="?/deleteYear" use:pendingForm>
                       <input type="hidden" name="id" value={year.id} />
-                      <Button type="submit" variant="destructive" size="sm" aria-label={`Hapus ${year.name}`}>
+                      <Button type="submit" pendingLabel="Menghapus…" variant="destructive" size="sm" aria-label={`Hapus ${year.name}`}>
                         <Trash2 class="size-3.5" strokeWidth={1.75} aria-hidden="true" />
                       </Button>
                     </form>
@@ -211,7 +211,7 @@
               <form
                 method="POST"
                 action="?/saveWave"
-                use:enhance={() => {
+                use:pendingForm={() => {
                   return async ({ result, update }) => {
                     await update();
                     if (result.type === 'success') editingWave = null;
@@ -302,7 +302,7 @@
                   Gelombang dibuka untuk pendaftaran
                 </label>
                 <div class="flex gap-2">
-                  <Button type="submit">{editingWave ? 'Perbarui Gelombang' : 'Simpan Gelombang'}</Button>
+                  <Button type="submit" pendingLabel="Menyimpan…">{editingWave ? 'Perbarui Gelombang' : 'Simpan Gelombang'}</Button>
                   {#if editingWave}
                     <Button type="button" variant="outline" onclick={() => { editingWave = null; }}>
                       Batal
@@ -342,9 +342,9 @@
                       <Pencil class="size-3.5" strokeWidth={1.75} aria-hidden="true" />
                       Sunting
                     </Button>
-                    <form method="POST" action="?/deleteWave" use:enhance>
+                    <form method="POST" action="?/deleteWave" use:pendingForm>
                       <input type="hidden" name="id" value={wave.id} />
-                      <Button type="submit" variant="destructive" size="sm" aria-label={`Hapus ${wave.name}`}>
+                      <Button type="submit" pendingLabel="Menghapus…" variant="destructive" size="sm" aria-label={`Hapus ${wave.name}`}>
                         <Trash2 class="size-3.5" strokeWidth={1.75} aria-hidden="true" />
                       </Button>
                     </form>

@@ -51,6 +51,7 @@
     variant?: ButtonVariant;
     size?: ButtonSize;
     class?: string;
+    pendingLabel?: string;
     children?: Snippet;
   };
 
@@ -61,6 +62,7 @@
     href = undefined,
     type = 'button',
     disabled = false,
+    pendingLabel,
     children,
     ...restProps
   }: Props = $props();
@@ -84,9 +86,25 @@
   <button
     {type}
     {disabled}
+    data-pending-button={pendingLabel ? '' : undefined}
     class={cn(buttonVariants({ variant, size }), className)}
     {...restProps as HTMLButtonAttributes}
   >
-    {@render children?.()}
+    {#if pendingLabel}
+      <span data-button-idle class="inline-flex items-center gap-2">{@render children?.()}</span>
+      <span data-button-pending role="status">{pendingLabel}</span>
+    {:else}
+      {@render children?.()}
+    {/if}
   </button>
 {/if}
+
+<style>
+  [data-button-pending], :global(button[data-show-pending]) [data-button-idle] {
+    display: none;
+  }
+
+  :global(button[data-show-pending]) [data-button-pending] {
+    display: inline;
+  }
+</style>

@@ -122,7 +122,7 @@ export const ADMIN_SIDEBAR_GROUPS: AdminNavGroup[] = [
     label: 'Sistem (Admin)',
     items: [
       {
-        label: 'Pengaturan & User',
+        label: 'Pengaturan',
         href: '/admin/settings',
         icon: 'settings',
         allowedRoles: ['admin'],

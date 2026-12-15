@@ -9,62 +9,51 @@ import type { Database } from '#lib/types/database.types';
 const supabaseHandle: Handle = async ({ event, resolve }) => {
   const configured = isSupabaseConfigured();
   event.locals.supabaseConfigured = configured;
+  event.locals.hasAuthCookie = false;
 
   if (!configured || !PUBLIC_SUPABASE_URL || !PUBLIC_SUPABASE_ANON_KEY) {
     event.locals.supabase = null;
-    event.locals.safeGetSession = async () => ({ session: null, user: null });
-    event.locals.session = null;
-    event.locals.user = null;
-    event.locals.profile = null;
     return resolve(event);
   }
 
+  const storageKey = `sb-${new URL(PUBLIC_SUPABASE_URL).hostname.split('.')[0]}-auth-token`;
+  event.locals.hasAuthCookie = event.cookies.getAll().some(({ name, value }) => Boolean(value) && (
+    name === storageKey || (name.startsWith(`${storageKey}.`) && /^\d+$/.test(name.slice(storageKey.length + 1)))
+  ));
+  const authHeaders = new Headers();
   event.locals.supabase = createServerClient<Database>(
     PUBLIC_SUPABASE_URL,
     PUBLIC_SUPABASE_ANON_KEY,
     {
+      cookieOptions: { name: storageKey },
       cookies: {
         getAll: () => event.cookies.getAll(),
-        setAll: (cookiesToSet) => {
+        setAll: (cookiesToSet, headers) => {
           cookiesToSet.forEach(({ name, value, options }) => {
             event.cookies.set(name, value, { ...options, path: '/' });
           });
+          for (const [key, value] of Object.entries(headers)) authHeaders.set(key, value);
         }
       }
     }
   );
 
-  // Validate JWT against Supabase Auth server instead of trusting cookie session alone.
-  event.locals.safeGetSession = async () => {
-    const client = event.locals.supabase;
-    if (!client) return { session: null, user: null };
-
-    const {
-      data: { user },
-      error
-    } = await client.auth.getUser();
-
-    if (error || !user) {
-      return { session: null, user: null };
-    }
-
-    const {
-      data: { session }
-    } = await client.auth.getSession();
-
-    return { session, user };
-  };
-
-  return resolve(event, {
+  const response = await resolve(event, {
     filterSerializedResponseHeaders(name) {
       return name === 'content-range' || name === 'x-supabase-api-version';
     }
   });
+  if (event.locals.hasAuthCookie && !authHeaders.has('cache-control')) {
+    authHeaders.set('cache-control', 'private, no-store');
+  }
+  authHeaders.forEach((value, key) => response.headers.set(key, value));
+  return response;
 };
 
 const authGuardHandle: Handle = async ({ event, resolve }) => {
-  const { session, user } = await event.locals.safeGetSession();
-  event.locals.session = session;
+  const client = event.locals.supabase;
+  // The cookie indicates a possible session. Supabase still verifies the user on the server.
+  const user = client && event.locals.hasAuthCookie ? (await client.auth.getUser()).data.user : null;
   event.locals.user = user;
   event.locals.profile = null;
 

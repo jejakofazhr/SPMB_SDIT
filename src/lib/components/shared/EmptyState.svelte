@@ -39,7 +39,7 @@
         ? 'Terjadi kendala saat mengambil data. Periksa koneksi lalu coba lagi.'
         : variant === 'loading'
           ? 'Sedang menyiapkan informasi terbaru.'
-          : 'Data akan tampil di sini setelah ditambahkan melalui panel pengelolaan.')
+          : '')
   );
 </script>
 
@@ -86,14 +86,16 @@
     </div>
 
     <h3 class="font-display text-base font-bold">{resolvedTitle}</h3>
-    <p
-      class={cn(
-        'mt-1 max-w-md text-sm leading-relaxed',
-        variant === 'error' ? 'text-red-900/80' : 'text-muted-foreground'
-      )}
-    >
-      {resolvedDescription}
-    </p>
+    {#if resolvedDescription}
+      <p
+        class={cn(
+          'mt-1 max-w-md text-sm leading-relaxed',
+          variant === 'error' ? 'text-red-900/80' : 'text-muted-foreground'
+        )}
+      >
+        {resolvedDescription}
+      </p>
+    {/if}
 
     {#if actionLabel && actionHref}
       <div class="mt-5">

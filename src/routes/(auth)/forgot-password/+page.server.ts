@@ -1,6 +1,7 @@
 import { fail } from '@sveltejs/kit';
 import { z } from 'zod';
 import { forgotPasswordSchema } from '#lib/schemas/auth.schema';
+import { isInternalAuthEmail } from '#lib/server/auth-accounts';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals }) => {
@@ -30,9 +31,12 @@ export const actions: Actions = {
       return fail(503, {
         email: parsed.data.email,
         fieldErrors: {} as Record<string, string[] | undefined>,
-        formError:
-          'Koneksi Supabase belum dikonfigurasi pada file .env sehingga email pemulihan belum dapat dikirim.'
+        formError: 'Layanan pemulihan sedang tidak tersedia. Silakan coba lagi nanti.'
       });
+    }
+
+    if (isInternalAuthEmail(parsed.data.email)) {
+      return { sent: true, email: parsed.data.email };
     }
 
     const { error } = await locals.supabase.auth.resetPasswordForEmail(parsed.data.email, {

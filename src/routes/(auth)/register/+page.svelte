@@ -1,9 +1,9 @@
 <script lang="ts">
-  import { enhance } from '$app/forms';
+  import { pendingForm } from '#lib/actions/pending-form';
   import { Eye, EyeOff, UserPlus } from '@lucide/svelte';
   import { Alert } from '#lib/components/ui/alert';
   import { Button } from '#lib/components/ui/button';
-  import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '#lib/components/ui/card';
+  import { Card, CardContent, CardHeader, CardTitle } from '#lib/components/ui/card';
   import { Input } from '#lib/components/ui/input';
   import { Label } from '#lib/components/ui/label';
   import { SCHOOL_IDENTITY } from '#lib/config/navigation';
@@ -18,7 +18,6 @@
 
   let showPassword = $state(false);
   let showConfirmPassword = $state(false);
-  let submitting = $state(false);
 </script>
 
 <svelte:head>
@@ -27,21 +26,12 @@
 
 <Card class="shadow-sm">
   <CardHeader class="space-y-1.5">
-    <p class="text-xs font-semibold uppercase tracking-[0.08em] text-primary">
-      Registrasi Orang Tua / Calon Siswa
-    </p>
-    <CardTitle as="h1" class="text-2xl text-foreground">Buat Akun SPMB</CardTitle>
-    <CardDescription>
-      Akun baru otomatis mendapat peran <code>student</code> untuk mengisi formulir pendaftaran daring.
-    </CardDescription>
+    <CardTitle as="h1" class="text-2xl text-foreground">Daftar Akun SPMB</CardTitle>
   </CardHeader>
 
   <CardContent class="space-y-5">
     {#if !data.supabaseConfigured}
-      <Alert variant="warning" title="Mode fondasi lokal aktif">
-        Kredensial Supabase belum diatur pada file <code>.env</code>. Validasi Zod tetap berjalan saat
-        formulir dikirim.
-      </Alert>
+      <Alert variant="warning" title="Layanan pendaftaran sedang tidak tersedia">Silakan coba lagi nanti.</Alert>
     {/if}
 
     {#if form?.formError}
@@ -53,13 +43,7 @@
     <form
       method="POST"
       novalidate
-      use:enhance={() => {
-        submitting = true;
-        return async ({ update }) => {
-          submitting = false;
-          await update();
-        };
-      }}
+      use:pendingForm
       class="space-y-4"
     >
       <div class="space-y-1.5">
@@ -198,9 +182,9 @@
         {/if}
       </div>
 
-      <Button type="submit" variant="cta" class="w-full" disabled={submitting}>
+      <Button type="submit" variant="cta" class="w-full" pendingLabel="Membuat akun…">
         <UserPlus class="size-4" strokeWidth={1.75} aria-hidden="true" />
-        {submitting ? 'Mendaftarkan akun...' : 'Daftar Akun SPMB'}
+        Daftar Akun SPMB
       </Button>
     </form>
 

@@ -2,6 +2,7 @@ import { fail, redirect } from '@sveltejs/kit';
 import { z } from 'zod';
 import { getRoleHomePath } from '#lib/config/status-registry';
 import { loginSchema } from '#lib/schemas/auth.schema';
+import { internalAuthEmail } from '#lib/server/auth-accounts';
 import { sanitizeRedirectPath } from '#lib/server/supabase';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -9,7 +10,6 @@ export const load: PageServerLoad = async ({ url, locals }) => {
   return {
     next: sanitizeRedirectPath(url.searchParams.get('next'), ''),
     registered: url.searchParams.get('registered') === '1',
-    resetRequested: url.searchParams.get('reset') === '1',
     supabaseConfigured: locals.supabaseConfigured
   };
 };
@@ -18,7 +18,7 @@ export const actions: Actions = {
   default: async ({ request, locals, url }) => {
     const formData = await request.formData();
     const raw = {
-      email: String(formData.get('email') ?? ''),
+      identifier: String(formData.get('identifier') ?? formData.get('email') ?? ''),
       password: String(formData.get('password') ?? '')
     };
 
@@ -26,31 +26,31 @@ export const actions: Actions = {
     if (!parsed.success) {
       const { fieldErrors } = z.flattenError(parsed.error);
       return fail(400, {
-        email: raw.email,
+        identifier: raw.identifier,
         fieldErrors,
-        formError: 'Periksa kembali email dan kata sandi yang Anda masukkan.'
+        formError: 'Periksa kembali email atau username dan kata sandi yang Anda masukkan.'
       });
     }
 
     if (!locals.supabase) {
       return fail(503, {
-        email: parsed.data.email,
+        identifier: parsed.data.identifier,
         fieldErrors: {} as Record<string, string[] | undefined>,
-        formError:
-          'Koneksi Supabase belum dikonfigurasi pada file .env. Salin .env.example lalu isi PUBLIC_SUPABASE_URL dan PUBLIC_SUPABASE_ANON_KEY.'
+        formError: 'Layanan masuk sedang tidak tersedia. Silakan coba lagi nanti.'
       });
     }
 
+    const { identifier } = parsed.data;
     const { data, error } = await locals.supabase.auth.signInWithPassword({
-      email: parsed.data.email,
+      email: identifier.includes('@') ? identifier : internalAuthEmail(identifier),
       password: parsed.data.password
     });
 
     if (error || !data.user) {
       return fail(401, {
-        email: parsed.data.email,
+        identifier,
         fieldErrors: {} as Record<string, string[] | undefined>,
-        formError: 'Email atau kata sandi tidak sesuai, atau akun belum terverifikasi.'
+        formError: 'Email, username, atau kata sandi tidak sesuai, atau akun belum terverifikasi.'
       });
     }
 

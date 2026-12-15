@@ -1,4 +1,6 @@
 import type { Post } from '#lib/types/database.types';
+import { POST_CARD_COLUMNS } from '#lib/server/services/cms.service';
+import { postgrestContains } from '#lib/server/supabase';
 import type { PageServerLoad } from './$types';
 
 const PAGE_SIZE = 9;
@@ -10,7 +12,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 
   if (!locals.supabase) {
     return {
-      posts: [] as Post[],
+      posts: [] as Pick<Post, 'slug' | 'title' | 'excerpt' | 'cover_image_url' | 'category' | 'published_at'>[],
       categories: [] as string[],
       totalCount: 0,
       pageNum,
@@ -22,7 +24,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 
   let query = locals.supabase
     .from('posts')
-    .select('*', { count: 'exact' })
+    .select(POST_CARD_COLUMNS, { count: 'exact' })
     .eq('status', 'published')
     .order('published_at', { ascending: false });
 
@@ -30,7 +32,8 @@ export const load: PageServerLoad = async ({ locals, url }) => {
     query = query.eq('category', category);
   }
   if (q) {
-    query = query.or(`title.ilike.%${q}%,excerpt.ilike.%${q}%`);
+    const pattern = postgrestContains(q);
+    query = query.or(`title.ilike.${pattern},excerpt.ilike.${pattern}`);
   }
 
   const from = (pageNum - 1) * PAGE_SIZE;
@@ -38,14 +41,12 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 
   const [postsRes, catsRes] = await Promise.all([
     query.range(from, to),
-    locals.supabase.from('posts').select('category').eq('status', 'published')
+    locals.supabase.rpc('published_post_categories')
   ]);
 
   const totalCount = postsRes.count ?? 0;
   const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
-  const categories = Array.from(
-    new Set((catsRes.data ?? []).map((row) => row.category).filter(Boolean))
-  ).sort();
+  const categories = (catsRes.data ?? []).map((row) => row.category);
 
   return {
     posts: postsRes.data ?? [],

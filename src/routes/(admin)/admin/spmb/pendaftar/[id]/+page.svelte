@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { enhance } from '$app/forms';
+  import { pendingForm } from '#lib/actions/pending-form';
   import {
     AlertTriangle,
     ArrowLeft,
@@ -107,7 +107,7 @@
 </script>
 
 <svelte:head>
-  <title>Verifikasi {data.registration.registration_number} | Split-Screen Verifier</title>
+  <title>Verifikasi {data.registration.registration_number} | Admin</title>
 </svelte:head>
 
 <div class="mx-auto max-w-7xl space-y-6">
@@ -263,12 +263,12 @@
 
                   {#if canReview}
                   <div class="flex shrink-0 flex-wrap items-center gap-1.5">
-                    <form method="POST" action="?/reviewDocument" use:enhance>
+                    <form method="POST" action="?/reviewDocument" use:pendingForm>
                       <input type="hidden" name="document_id" value={doc.id} />
                       <input type="hidden" name="updated_at" value={doc.updated_at} />
                       <input type="hidden" name="status" value="verified" />
                       <input type="hidden" name="revision_note" value="" />
-                      <Button type="submit" variant="secondary" size="sm">
+                      <Button type="submit" pendingLabel="Menyimpan…" variant="secondary" size="sm">
                         <CheckCircle2 class="size-3.5" strokeWidth={1.75} aria-hidden="true" />
                         Valid
                       </Button>
@@ -293,7 +293,7 @@
                   <form
                     method="POST"
                     action="?/reviewDocument"
-                    use:enhance={() => {
+                    use:pendingForm={() => {
                       return async ({ result, update }) => {
                         await update();
                         if (result.type === 'success') revisionTargetId = null;
@@ -312,7 +312,7 @@
                       placeholder="Contoh: Foto KK buram, mohon unggah ulang yang lebih jelas..."
                       required
                     />
-                    <Button type="submit" variant="cta" size="sm" class="shrink-0">
+                    <Button type="submit" pendingLabel="Menyimpan…" variant="cta" size="sm" class="shrink-0">
                       Simpan Revisi
                     </Button>
                   </form>
@@ -336,7 +336,7 @@
           </CardHeader>
           <CardContent>
             {#key data.registration.id + ':' + data.correction.version}
-              <form method="POST" action="?/correction" use:enhance class="space-y-4 text-sm">
+              <form method="POST" action="?/correction" use:pendingForm class="space-y-4 text-sm">
                 <input type="hidden" name="version" value={data.correction.version} />
                 <input type="hidden" name="action" value={round ? 'cancel' : 'open'} />
                 {#if round}
@@ -354,7 +354,7 @@
                     <input type="checkbox" required name="confirmed" />
                     Saya memahami bahwa usulan dan unggahan yang belum dikirim akan dibuang.
                   </label>
-                  <Button type="submit" variant="destructive">Batalkan Koreksi</Button>
+                  <Button type="submit" pendingLabel="Menyimpan…" variant="destructive">Batalkan Koreksi</Button>
                 {:else}
                   {#if data.registration.status === 'revision_needed'}
                     <Alert variant="warning" title="Permintaan lama">Konfirmasi daftar dan catatan agar orang tua dapat mengedit.</Alert>
@@ -390,7 +390,7 @@
                     <Textarea name="note" required minlength={3} maxlength={600}
                       value={data.registration.status === 'revision_needed' ? data.registration.verification_notes ?? '' : ''} />
                   </label>
-                  <Button type="submit" variant="cta">Kirim Permintaan Koreksi</Button>
+                  <Button type="submit" pendingLabel="Menyimpan…" variant="cta">Kirim Permintaan Koreksi</Button>
                 {/if}
               </form>
             {/key}
@@ -407,7 +407,7 @@
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <form method="POST" action="?/decideRegistration" use:enhance class="space-y-4">
+          <form method="POST" action="?/decideRegistration" use:pendingForm class="space-y-4">
             <input type="hidden" name="updated_at" value={data.registration.updated_at} />
             <div class="grid grid-cols-2 gap-2 sm:grid-cols-3">
               {#each [
@@ -447,7 +447,7 @@
               />
             </div>
 
-            <Button type="submit" variant="default">Simpan Keputusan & Kirim Notifikasi</Button>
+            <Button type="submit" pendingLabel="Menyimpan…" variant="default">Simpan Keputusan & Kirim Notifikasi</Button>
           </form>
         </CardContent>
       </Card>

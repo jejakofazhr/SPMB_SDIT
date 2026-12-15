@@ -65,6 +65,7 @@ export type SocialLinks = {
 export type Profile = {
   id: string;
   full_name: string;
+  username: string | null;
   email: string;
   phone: string | null;
   avatar_url: string | null;
@@ -382,6 +383,7 @@ export type Database = {
         {
           id: string;
           full_name?: string;
+          username?: string | null;
           email: string;
           phone?: string | null;
           avatar_url?: string | null;
@@ -631,6 +633,10 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      published_post_categories: {
+        Args: Record<never, never>;
+        Returns: { category: string }[];
+      };
       apply_spmb_correction: {
         Args: { reg_id: string; action: string; expected_version: number; payload: Json };
         Returns: number;

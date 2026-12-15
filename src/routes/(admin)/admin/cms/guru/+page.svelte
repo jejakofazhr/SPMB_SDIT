@@ -1,11 +1,11 @@
 <script lang="ts">
-  import { enhance } from '$app/forms';
+  import { pendingForm } from '#lib/actions/pending-form';
   import { Pencil, Trash2 } from '@lucide/svelte';
   import { EmptyState, MediaUploader, SectionHeader, SmartImage } from '#lib/components/shared';
   import { Alert } from '#lib/components/ui/alert';
   import { Badge } from '#lib/components/ui/badge';
   import { Button } from '#lib/components/ui/button';
-  import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '#lib/components/ui/card';
+  import { Card, CardContent, CardHeader, CardTitle } from '#lib/components/ui/card';
   import { Input } from '#lib/components/ui/input';
   import { Label } from '#lib/components/ui/label';
   import type { StaffDepartment, StaffMember } from '#lib/types/database.types';
@@ -48,7 +48,6 @@
     eyebrow="CMS Profil & Publikasi"
     headingLevel="h1"
     title="Manajemen Guru & Staf"
-    subtitle="Kelola direktori pendidik dan tenaga kependidikan yang tampil pada halaman publik /guru."
     actionLabel="Lihat /guru"
     actionHref="/guru"
   />
@@ -64,13 +63,12 @@
     <Card class="h-fit">
       <CardHeader>
         <CardTitle>{editing ? 'Sunting Data Guru / Staf' : 'Tambah Guru / Staf Baru'}</CardTitle>
-        <CardDescription>Satu formulir terpadu untuk tambah dan ubah data.</CardDescription>
       </CardHeader>
       <CardContent>
         <form
           method="POST"
           action="?/save"
-          use:enhance={() => {
+          use:pendingForm={() => {
             return async ({ result, update }) => {
               await update();
               if (result.type === 'success') resetForm();
@@ -136,7 +134,7 @@
           </label>
 
           <div class="flex flex-wrap gap-2">
-            <Button type="submit">{editing ? 'Perbarui Data' : 'Simpan Guru / Staf'}</Button>
+            <Button type="submit" pendingLabel="Menyimpan…">{editing ? 'Perbarui Data' : 'Simpan Guru / Staf'}</Button>
             {#if editing}
               <Button type="button" variant="outline" onclick={resetForm}>Batal</Button>
             {/if}
@@ -184,9 +182,9 @@
                   <Pencil class="size-3.5" strokeWidth={1.75} aria-hidden="true" />
                   Sunting
                 </Button>
-                <form method="POST" action="?/delete" use:enhance>
+                <form method="POST" action="?/delete" use:pendingForm>
                   <input type="hidden" name="id" value={member.id} />
-                  <Button type="submit" variant="destructive" size="sm" aria-label={`Hapus ${member.full_name}`}>
+                  <Button type="submit" pendingLabel="Menghapus…" variant="destructive" size="sm" aria-label={`Hapus ${member.full_name}`}>
                     <Trash2 class="size-3.5" strokeWidth={1.75} aria-hidden="true" />
                   </Button>
                 </form>

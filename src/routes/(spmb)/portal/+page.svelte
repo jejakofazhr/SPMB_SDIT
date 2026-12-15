@@ -4,9 +4,9 @@
     FileCheck2,
     FileDown,
     Lock,
-    LogOut,
-    ShieldCheck
+    LogOut
   } from '@lucide/svelte';
+  import { pendingForm } from '#lib/actions/pending-form';
   import { PrivateDocUploader, StatusStepper } from '#lib/components/modules/spmb';
   import CorrectionForm from '#lib/components/modules/spmb/CorrectionForm.svelte';
   import { EmptyState, StatusBadge } from '#lib/components/shared';
@@ -83,8 +83,8 @@
 
       <div class="flex items-center gap-2">
         <Button href="/spmb" variant="ghost" size="sm">Info SPMB</Button>
-        <form method="POST" action="/auth/logout">
-          <Button type="submit" variant="outline" size="sm">
+        <form method="POST" action="/auth/logout" use:pendingForm>
+          <Button type="submit" variant="outline" size="sm" pendingLabel="Keluar…">
             <LogOut class="size-4" strokeWidth={1.75} aria-hidden="true" />
             Keluar
           </Button>
@@ -176,11 +176,7 @@
       <Card>
         <CardHeader class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <CardTitle>Daftar Dokumen Persyaratan Privat</CardTitle>
-            <CardDescription>
-              Berkas disimpan di brankas privat <code>spmb-private</code> dan hanya dapat dibuka
-              oleh pemilik akun serta panitia verifikator.
-            </CardDescription>
+            <CardTitle>Dokumen Persyaratan</CardTitle>
           </div>
           {#if canEdit}
             <Button href="/portal/daftar?step=4" variant="outline" size="sm">
@@ -209,7 +205,6 @@
       <Card>
         <CardHeader>
           <CardTitle>Riwayat Status Pendaftaran</CardTitle>
-          <CardDescription>Catatan otomatis setiap perubahan status pendaftaran Anda.</CardDescription>
         </CardHeader>
         <CardContent>
           {#if data.bundle.logs.length > 0}
@@ -299,9 +294,5 @@
       </Card>
     {/if}
 
-    <div class="flex items-center gap-2 text-xs text-muted-foreground">
-      <ShieldCheck class="size-4 text-primary" strokeWidth={1.75} aria-hidden="true" />
-      <span>Data pribadi dan dokumen SPMB dilindungi RLS Supabase dan Signed URL privat 5 menit.</span>
-    </div>
   </main>
 </div>

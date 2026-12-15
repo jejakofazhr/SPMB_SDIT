@@ -44,7 +44,7 @@
     [
       {
         title: 'Pendaftar SPMB',
-        desc: 'Antrean pendaftar, Split-Screen Verifier, dan ekspor Excel/CSV.',
+        desc: 'Antrean verifikasi dan ekspor data pendaftar.',
         href: listUrl,
         icon: ClipboardCheck,
         visible: role === 'admin' || role === 'verifier'
@@ -93,7 +93,7 @@
       },
       {
         title: 'Galeri & Media Library',
-        desc: 'Kelola album foto, video YouTube, dan pustaka berkas cms-public.',
+        desc: 'Album foto, video, dan pustaka berkas.',
         href: '/admin/cms/galeri',
         icon: Images,
         visible: role === 'admin' || role === 'editor'

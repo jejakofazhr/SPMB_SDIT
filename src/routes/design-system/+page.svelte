@@ -256,13 +256,11 @@
         <StatCard
           label="Pendaftar Gelombang Aktif"
           value="[REAL DATA]"
-          hint="Angka ditampilkan setelah gelombang SPMB dibuat pada Milestone 3."
           icon={Users}
         />
         <StatCard
           label="Dokumen Unduhan Resmi"
           value="[REAL DATA]"
-          hint="Terkoneksi ke tabel public_downloads dan bucket cms-public."
           icon={FileText}
         />
         <div class="bg-brand-band rounded-xl p-1">
@@ -462,8 +460,6 @@
                             <span class="rounded-full bg-accent px-2 py-0.5 text-[10px] font-bold text-accent-foreground">
                               {item.badge}
                             </span>
-                          {:else}
-                            <span class="text-[10px] text-emerald-200/70">M{item.milestone}</span>
                           {/if}
                         </li>
                       {/each}

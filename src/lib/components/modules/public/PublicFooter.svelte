@@ -42,10 +42,12 @@
       </div>
 
       <ul class="space-y-2.5 text-sm text-emerald-100/85">
-        <li class="flex items-start gap-2.5">
-          <MapPin class="mt-0.5 size-4 shrink-0 text-amber-300" strokeWidth={1.75} aria-hidden="true" />
-          <span>{settings.address || '[Alamat lengkap sekolah diisi melalui Pengaturan Admin]'}</span>
-        </li>
+        {#if settings.address}
+          <li class="flex items-start gap-2.5">
+            <MapPin class="mt-0.5 size-4 shrink-0 text-amber-300" strokeWidth={1.75} aria-hidden="true" />
+            <span>{settings.address}</span>
+          </li>
+        {/if}
         {#if settings.phone}
           <li class="flex items-center gap-2.5">
             <Phone class="size-4 shrink-0 text-amber-300" strokeWidth={1.75} aria-hidden="true" />

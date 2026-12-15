@@ -116,7 +116,6 @@
       <SectionHeader
         eyebrow="Informasi Terkini"
         title="Berita Terbaru & Agenda Sekolah"
-        subtitle="Kabar kegiatan siswa, pengumuman resmi, dan jadwal agenda mendatang."
         actionLabel="Semua Berita"
         actionHref="/berita"
         class="mb-10"
@@ -279,7 +278,6 @@
       <SectionHeader
         eyebrow="Capaian Peserta Didik"
         title="Prestasi Membanggakan"
-        subtitle="Dokumentasi prestasi akademik, tahfidz, dan kompetisi non-akademik siswa."
         actionLabel="Semua Prestasi"
         actionHref="/prestasi"
         class="mb-10"
@@ -336,7 +334,6 @@
       <SectionHeader
         eyebrow="Pengembangan Bakat"
         title="Ekstrakurikuler Sekolah"
-        subtitle="Wadah penyaluran minat, seni, olahraga, dan kepemimpinan siswa."
         actionLabel="Semua Ekskul"
         actionHref="/ekstrakurikuler"
         class="mb-10"
@@ -378,7 +375,6 @@
     <SectionHeader
       eyebrow="Dokumentasi Kegiatan"
       title="Galeri Foto & Video"
-      subtitle="Cuplikan aktivitas belajar, pembiasaan ibadah, dan momen penting sekolah."
       actionLabel="Buka Galeri Lengkap"
       actionHref="/galeri"
       class="mb-8"
@@ -414,7 +410,7 @@
           <EmptyState
             variant="empty"
             title="Belum ada album foto dipublikasikan"
-            description="Dokumentasi foto kegiatan sekolah dapat diunggah dari menu Galeri & Media Library."
+            description=""
           />
         {/if}
       </TabsContent>
@@ -453,7 +449,7 @@
           <EmptyState
             variant="empty"
             title="Belum ada video kegiatan"
-            description="Tautan video YouTube kegiatan sekolah akan tampil di tab ini."
+            description=""
           />
         {/if}
       </TabsContent>

@@ -46,7 +46,6 @@
     <SectionHeader
       headingLevel="h1"
       title="Berita & Pengumuman Sekolah"
-      subtitle="Dokumentasi kegiatan pembelajaran, prestasi siswa, dan informasi resmi bagi orang tua."
     />
   </div>
 </section>
@@ -105,12 +104,13 @@
 
     {#if data.posts.length > 0}
       <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-        {#each data.posts as post}
+        {#each data.posts as post, index (post.slug)}
           <Card class="flex flex-col overflow-hidden transition-colors hover:border-primary/50">
             <a href={`/berita/${post.slug}`} class="block">
               <SmartImage
                 src={post.cover_image_url}
                 alt={post.title}
+                priority={index === 0 ? 'high' : 'auto'}
                 aspectClass="aspect-[4/3]"
                 fallbackLabel="[Foto Berita · 4:3]"
                 class="rounded-none border-0 border-b border-border"

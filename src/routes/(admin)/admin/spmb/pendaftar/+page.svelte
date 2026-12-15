@@ -52,7 +52,6 @@
       eyebrow="SPMB Daring · Antrean Verifikasi"
       headingLevel="h1"
       title="Data Pendaftar SPMB"
-      subtitle="Cari calon siswa berdasarkan nama, nomor registrasi, atau NISN, lalu tinjau berkas di Split-Screen Verifier."
     />
     <div class="flex shrink-0 flex-wrap gap-2">
       <Button href={buildExportUrl('xlsx')} variant="default" size="sm">

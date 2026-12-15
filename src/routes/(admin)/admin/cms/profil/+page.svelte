@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { enhance } from '$app/forms';
+  import { pendingForm } from '#lib/actions/pending-form';
   import { Pencil, Trash2 } from '@lucide/svelte';
   import {
     EmptyState,
@@ -89,7 +89,6 @@
     eyebrow="CMS Profil & Publikasi"
     headingLevel="h1"
     title="Beranda & Profil Sekolah"
-    subtitle="Kelola visi-misi, fasilitas, sambutan kepala sekolah, hero slider, program unggulan, statistik nyata, dan testimoni."
     actionLabel="Lihat /profil"
     actionHref="/profil"
   />
@@ -120,7 +119,7 @@
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <form method="POST" action="?/saveProfile" use:enhance class="space-y-4">
+            <form method="POST" action="?/saveProfile" use:pendingForm class="space-y-4">
               <div class="grid gap-4 sm:grid-cols-2">
                 <div class="space-y-1.5">
                   <Label for="prof-name">Nama Sekolah</Label>
@@ -233,7 +232,7 @@
                 <Textarea id="prof-msg" name="principal_message" bind:value={principalMessage} rows={4} />
               </div>
 
-              <Button type="submit">Simpan Profil & Sambutan</Button>
+              <Button type="submit" pendingLabel="Menyimpan…">Simpan Profil & Sambutan</Button>
             </form>
           </CardContent>
         </Card>
@@ -241,7 +240,6 @@
         <Card class="h-fit">
           <CardHeader>
             <CardTitle>Pratinjau Langsung Kartu Visi</CardTitle>
-            <CardDescription>Tampilan kartu visi pada halaman <code>/profil</code>.</CardDescription>
           </CardHeader>
           <CardContent class="space-y-4">
             <div class="rounded-2xl bg-[#0a362c] p-6 text-white">
@@ -299,7 +297,7 @@
             <CardTitle>{editingSlide ? 'Sunting Hero Slide' : 'Tambah Hero Slide Baru'}</CardTitle>
           </CardHeader>
           <CardContent>
-            <form method="POST" action="?/saveSlide" use:enhance class="space-y-4">
+            <form method="POST" action="?/saveSlide" use:pendingForm class="space-y-4">
               <input type="hidden" name="id" value={editingSlide?.id ?? ''} />
               <div class="space-y-1.5">
                 <Label for="slide-eyebrow">Label Eyebrow</Label>
@@ -346,7 +344,7 @@
                 </label>
               </div>
               <div class="flex flex-wrap gap-2">
-                <Button type="submit">{editingSlide ? 'Perbarui Slide' : 'Simpan Slide'}</Button>
+                <Button type="submit" pendingLabel="Menyimpan…">{editingSlide ? 'Perbarui Slide' : 'Simpan Slide'}</Button>
                 {#if editingSlide}
                   <Button type="button" variant="outline" onclick={resetSlideForm}>Batal</Button>
                 {/if}
@@ -379,9 +377,9 @@
                       <Pencil class="size-3.5" strokeWidth={1.75} aria-hidden="true" />
                       Sunting
                     </Button>
-                    <form method="POST" action="?/deleteSlide" use:enhance>
+                    <form method="POST" action="?/deleteSlide" use:pendingForm>
                       <input type="hidden" name="id" value={slide.id} />
-                      <Button type="submit" variant="destructive" size="sm" aria-label={`Hapus slide ${slide.title}`}>
+                      <Button type="submit" pendingLabel="Menghapus…" variant="destructive" size="sm" aria-label={`Hapus slide ${slide.title}`}>
                         <Trash2 class="size-3.5" strokeWidth={1.75} aria-hidden="true" />
                       </Button>
                     </form>
@@ -403,7 +401,7 @@
             <CardTitle>{editingProgram ? 'Sunting Program Unggulan' : 'Tambah Program Unggulan'}</CardTitle>
           </CardHeader>
           <CardContent>
-            <form method="POST" action="?/saveProgram" use:enhance class="space-y-4">
+            <form method="POST" action="?/saveProgram" use:pendingForm class="space-y-4">
               <input type="hidden" name="id" value={editingProgram?.id ?? ''} />
               <div class="space-y-1.5">
                 <Label for="prog-title">Nama Program</Label>
@@ -438,7 +436,7 @@
                 Aktif di Beranda
               </label>
               <div class="flex gap-2">
-                <Button type="submit">{editingProgram ? 'Perbarui Program' : 'Simpan Program'}</Button>
+                <Button type="submit" pendingLabel="Menyimpan…">{editingProgram ? 'Perbarui Program' : 'Simpan Program'}</Button>
                 {#if editingProgram}
                   <Button type="button" variant="outline" onclick={() => { editingProgram = null; }}>Batal</Button>
                 {/if}
@@ -459,9 +457,9 @@
                   </div>
                   <div class="flex shrink-0 gap-1.5">
                     <Button type="button" variant="outline" size="sm" onclick={() => { editingProgram = prog; }}>Sunting</Button>
-                    <form method="POST" action="?/deleteProgram" use:enhance>
+                    <form method="POST" action="?/deleteProgram" use:pendingForm>
                       <input type="hidden" name="id" value={prog.id} />
-                      <Button type="submit" variant="destructive" size="sm" aria-label={`Hapus program ${prog.title}`}>
+                      <Button type="submit" pendingLabel="Menghapus…" variant="destructive" size="sm" aria-label={`Hapus program ${prog.title}`}>
                         <Trash2 class="size-3.5" strokeWidth={1.75} aria-hidden="true" />
                       </Button>
                     </form>
@@ -485,7 +483,7 @@
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <form method="POST" action="?/saveStats" use:enhance class="space-y-4">
+          <form method="POST" action="?/saveStats" use:pendingForm class="space-y-4">
             <Label for="stats-lines">Daftar Statistik</Label>
             <Textarea
               id="stats-lines"
@@ -494,7 +492,7 @@
               rows={4}
               placeholder="Siswa Aktif | 420 | users"
             />
-            <Button type="submit">Simpan Statistik</Button>
+            <Button type="submit" pendingLabel="Menyimpan…">Simpan Statistik</Button>
           </form>
         </CardContent>
       </Card>
@@ -505,7 +503,7 @@
             <CardTitle>{editingTestimonial ? 'Sunting Testimoni' : 'Tambah Testimoni Terverifikasi'}</CardTitle>
           </CardHeader>
           <CardContent>
-            <form method="POST" action="?/saveTestimonial" use:enhance class="space-y-4">
+            <form method="POST" action="?/saveTestimonial" use:pendingForm class="space-y-4">
               <input type="hidden" name="id" value={editingTestimonial?.id ?? ''} />
               <div class="grid gap-3 sm:grid-cols-2">
                 <div class="space-y-1.5">
@@ -554,7 +552,7 @@
                 Tampilkan di Beranda
               </label>
               <div class="flex gap-2">
-                <Button type="submit">{editingTestimonial ? 'Perbarui Testimoni' : 'Simpan Testimoni'}</Button>
+                <Button type="submit" pendingLabel="Menyimpan…">{editingTestimonial ? 'Perbarui Testimoni' : 'Simpan Testimoni'}</Button>
                 {#if editingTestimonial}
                   <Button type="button" variant="outline" onclick={() => { editingTestimonial = null; }}>Batal</Button>
                 {/if}
@@ -579,9 +577,9 @@
                   </div>
                   <div class="flex shrink-0 gap-1.5">
                     <Button type="button" variant="outline" size="sm" onclick={() => { editingTestimonial = item; }}>Sunting</Button>
-                    <form method="POST" action="?/deleteTestimonial" use:enhance>
+                    <form method="POST" action="?/deleteTestimonial" use:pendingForm>
                       <input type="hidden" name="id" value={item.id} />
-                      <Button type="submit" variant="destructive" size="sm" aria-label={`Hapus testimoni ${item.author_name}`}>
+                      <Button type="submit" pendingLabel="Menghapus…" variant="destructive" size="sm" aria-label={`Hapus testimoni ${item.author_name}`}>
                         <Trash2 class="size-3.5" strokeWidth={1.75} aria-hidden="true" />
                       </Button>
                     </form>

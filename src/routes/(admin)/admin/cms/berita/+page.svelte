@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { enhance } from '$app/forms';
+  import { pendingForm } from '#lib/actions/pending-form';
   import { ExternalLink, Pencil, Trash2 } from '@lucide/svelte';
   import {
     EmptyState,
@@ -58,7 +58,6 @@
     eyebrow="CMS Profil & Publikasi"
     headingLevel="h1"
     title="Berita & Pengumuman Sekolah"
-    subtitle="Tulis artikel baru, pratinjau kartu secara langsung, dan kelola status publikasi."
     actionLabel="Lihat /berita"
     actionHref="/berita"
   />
@@ -80,7 +79,7 @@
         <form
           method="POST"
           action="?/save"
-          use:enhance={() => {
+          use:pendingForm={() => {
             return async ({ result, update }) => {
               await update();
               if (result.type === 'success') resetForm();
@@ -149,7 +148,7 @@
           </div>
 
           <div class="flex flex-wrap gap-2">
-            <Button type="submit">{editing ? 'Perbarui Berita' : 'Simpan Berita'}</Button>
+            <Button type="submit" pendingLabel="Menyimpan…">{editing ? 'Perbarui Berita' : 'Simpan Berita'}</Button>
             {#if editing}
               <Button type="button" variant="outline" onclick={resetForm}>Batal</Button>
             {/if}
@@ -212,9 +211,9 @@
                   <Button type="button" variant="outline" size="sm" onclick={() => startEdit(post)} aria-label={`Sunting ${post.title}`}>
                     <Pencil class="size-3.5" strokeWidth={1.75} aria-hidden="true" />
                   </Button>
-                  <form method="POST" action="?/delete" use:enhance>
+                  <form method="POST" action="?/delete" use:pendingForm>
                     <input type="hidden" name="id" value={post.id} />
-                    <Button type="submit" variant="destructive" size="sm" aria-label={`Hapus ${post.title}`}>
+                    <Button type="submit" pendingLabel="Menghapus…" variant="destructive" size="sm" aria-label={`Hapus ${post.title}`}>
                       <Trash2 class="size-3.5" strokeWidth={1.75} aria-hidden="true" />
                     </Button>
                   </form>

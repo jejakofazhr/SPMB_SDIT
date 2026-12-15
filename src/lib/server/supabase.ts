@@ -48,6 +48,11 @@ export function canAccessAdminPath(pathname: string, role: UserRole): boolean {
 // Reject protocol-relative or external URLs so post-auth redirects stay on this origin.
 export function sanitizeRedirectPath(rawPath: string | null | undefined, fallback: string): string {
   if (!rawPath) return fallback;
-  if (!rawPath.startsWith('/') || rawPath.startsWith('//')) return fallback;
+  if (!rawPath.startsWith('/') || rawPath.startsWith('//') || /[\\\r\n\t]/.test(rawPath)) return fallback;
   return rawPath;
+}
+
+export function postgrestContains(search: string): string {
+  const literal = search.replace(/[\\%_*]/g, '\\$&');
+  return `"%${literal.replace(/[\\"]/g, '\\$&')}%"`;
 }

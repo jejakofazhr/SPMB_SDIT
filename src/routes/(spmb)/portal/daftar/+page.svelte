@@ -294,33 +294,36 @@
         bind:this={wizardFormEl}
         method="POST"
         action="?/saveDraft"
-        use:enhance={({ submitter }) => {
+        use:enhance={({ submitter, cancel }) => {
+          if (savingDraft || submittingFinal) return cancel();
           const isSubmitAction = submitter?.getAttribute('formaction') === '?/submit';
           if (isSubmitAction) submittingFinal = true;
           else savingDraft = true;
 
           return async ({ result, update }) => {
-            savingDraft = false;
-            submittingFinal = false;
-
-            if (result.type === 'success' && result.data) {
-              const payload = result.data as {
-                registrationId?: string;
-                registrationNumber?: string;
-                savedAt?: string;
-              };
-              if (payload.registrationId) registrationId = payload.registrationId;
-              if (payload.registrationNumber) registrationNumber = payload.registrationNumber;
-              if (payload.savedAt) savedTimestamp = payload.savedAt;
-              if (pendingStepAfterDraft) {
-                step = pendingStepAfterDraft;
+            try {
+              if (result.type === 'success' && result.data) {
+                const payload = result.data as {
+                  registrationId?: string;
+                  registrationNumber?: string;
+                  savedAt?: string;
+                };
+                if (payload.registrationId) registrationId = payload.registrationId;
+                if (payload.registrationNumber) registrationNumber = payload.registrationNumber;
+                if (payload.savedAt) savedTimestamp = payload.savedAt;
+                if (pendingStepAfterDraft) {
+                  step = pendingStepAfterDraft;
+                  pendingStepAfterDraft = null;
+                }
+              } else {
                 pendingStepAfterDraft = null;
               }
-            } else {
-              pendingStepAfterDraft = null;
-            }
 
-            await update({ reset: false, invalidateAll: false });
+              await update({ reset: false, invalidateAll: false });
+            } finally {
+              savingDraft = false;
+              submittingFinal = false;
+            }
           };
         }}
         class="space-y-6"
