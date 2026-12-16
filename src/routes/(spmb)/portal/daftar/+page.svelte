@@ -616,6 +616,9 @@
                   {/each}
                 </div>
               {/if}
+              <p class="text-sm text-muted-foreground">
+                Pendaftaran SPMB daring gratis. Daftar ulang dilakukan langsung di sekolah.
+              </p>
             </CardContent>
           </Card>
         </div>

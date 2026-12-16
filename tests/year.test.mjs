@@ -206,3 +206,37 @@ test('wave badges require an active year, available seat and current opening win
   await signIn(admin);
   assert.equal(await open(),false);
 });
+
+test('wave creation assigns a period and ignores submitted fees and year IDs', async () => {
+  const payload = {
+    name: 'Gelombang bebas biaya',
+    start_at: '2032-07-01T00:00:00+07:00',
+    end_at: '2032-07-02T00:00:00+07:00',
+    quota: 60,
+    is_active: true,
+    academic_year_id: legacy,
+    registration_fee: 250000
+  };
+  const create = (wavePayload) => rows('select create_spmb_wave($1) as id', wavePayload);
+
+  await signIn(a);
+  await assert.rejects(create(payload), /admin/i);
+  await signIn(admin);
+  const [current] = await rows('select id, name from academic_years where is_active');
+  await save(current.id, current.name, false);
+
+  await assert.rejects(create({ ...payload, end_at: payload.start_at }), /chk_wave_dates/i);
+  assert.deepEqual(await rows('select id from academic_years where is_active'), []);
+
+  const [{ id }] = await create(payload);
+  const [{ id: secondId }] = await create({ ...payload, name: 'Gelombang berikutnya' });
+  const [period] = await rows('select id, name from academic_years where is_active');
+  assert.equal(period.name, '2032/2033');
+  assert.deepEqual(
+    await rows(
+      'select academic_year_id, registration_fee::int as fee from registration_waves where id in ($1,$2)',
+      id, secondId
+    ),
+    [{ academic_year_id: period.id, fee: 0 }, { academic_year_id: period.id, fee: 0 }]
+  );
+});

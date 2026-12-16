@@ -73,33 +73,17 @@ export const SELECTION_TRACK_META: Record<SelectionTrack, { label: string; descr
   }
 };
 
-export const academicYearSchema = z
-  .object({
-    id: z.string().uuid().optional().or(z.literal('')),
-    name: z.string().trim().min(4, 'Nama tahun ajaran wajib diisi, mis. 2026/2027.').max(30),
-    start_date: z.string().trim().min(1, 'Tanggal mulai wajib diisi.'),
-    end_date: z.string().trim().min(1, 'Tanggal selesai wajib diisi.'),
-    total_quota: z.coerce.number().int().min(1, 'Kuota minimal 1 siswa.').max(5000),
-    is_active: z.boolean().default(false)
-  })
-  .refine((data) => new Date(data.end_date) > new Date(data.start_date), {
-    message: 'Tanggal selesai harus setelah tanggal mulai.',
-    path: ['end_date']
-  });
-
 export const registrationWaveSchema = z
   .object({
     id: z.string().uuid().optional().or(z.literal('')),
-    academic_year_id: z.string().uuid('Pilih tahun ajaran terlebih dahulu.'),
     name: z.string().trim().min(2, 'Nama gelombang wajib diisi.').max(80),
     description: z.string().trim().max(400),
     start_at: z.string().trim().min(1, 'Waktu buka gelombang wajib diisi.'),
     end_at: z.string().trim().min(1, 'Waktu tutup gelombang wajib diisi.'),
     quota: z.coerce.number().int().min(1, 'Kuota gelombang minimal 1 siswa.').max(5000),
-    registration_fee: z.coerce.number().min(0, 'Biaya tidak boleh negatif.').max(100000000).default(0),
     is_active: z.boolean().default(true)
   })
-  .refine((data) => new Date(data.end_at) > new Date(data.start_at), {
+  .refine((data) => new Date(data.end_at + '+07:00') > new Date(data.start_at + '+07:00'), {
     message: 'Waktu tutup harus setelah waktu buka.',
     path: ['end_at']
   });

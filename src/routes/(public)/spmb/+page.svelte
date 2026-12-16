@@ -66,8 +66,7 @@
         Informasi Pendaftaran {data.settings.schoolName}
       </h1>
       <p class="text-base leading-relaxed text-emerald-100/90">
-        Proses pendaftaran dilakukan secara daring dengan pelacakan status verifikasi berkas yang
-        transparan.
+        Pendaftaran SPMB daring gratis. Daftar ulang dilakukan langsung di sekolah.
       </p>
       <div class="flex flex-wrap gap-3 pt-2">
         <Button href="/register" variant="cta" size="lg">Daftar Akun SPMB</Button>
@@ -119,7 +118,7 @@
         <EmptyState
           variant="empty"
           title="Pendaftaran ditutup"
-          description="Jadwal dan kuota gelombang SPMB akan tampil otomatis setelah Admin mengaktifkan Tahun Ajaran dan Gelombang."
+          description="Jadwal dan kuota akan tampil setelah panitia memublikasikan gelombang pendaftaran."
           actionLabel="Cek Pusat Unduhan"
           actionHref="/unduhan"
         />

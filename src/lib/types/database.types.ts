@@ -642,6 +642,7 @@ export type Database = {
         Returns: number;
       };
       save_spmb_year: { Args: { payload: Json }; Returns: string };
+      create_spmb_wave: { Args: { payload: Json }; Returns: string };
       spmb_availability: {
         Args: Record<never, never>;
         Returns: {

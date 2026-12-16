@@ -54,7 +54,7 @@ export const ADMIN_SIDEBAR_GROUPS: AdminNavGroup[] = [
         milestone: 3
       },
       {
-        label: 'Tahun Ajaran & Kuota',
+        label: 'Gelombang Pendaftaran',
         href: '/admin/spmb/tahun-ajaran',
         icon: 'calendar-range',
         allowedRoles: ['admin'],

@@ -50,8 +50,8 @@
         visible: role === 'admin' || role === 'verifier'
       },
       {
-        title: 'Tahun Ajaran & Kuota',
-        desc: 'Atur tahun ajaran aktif, buka-tutup gelombang pendaftaran, dan kuota kursi.',
+        title: 'Gelombang Pendaftaran',
+        desc: 'Atur jadwal, kuota, dan status buka gelombang pendaftaran.',
         href: '/admin/spmb/tahun-ajaran',
         icon: CalendarRange,
         visible: role === 'admin'
