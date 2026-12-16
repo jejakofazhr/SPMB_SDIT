@@ -10,12 +10,6 @@ declare global {
       user: User | null;
       profile: Profile | null;
     }
-
-    interface PageData {
-      user: User | null;
-      profile: Profile | null;
-      supabaseConfigured: boolean;
-    }
   }
 }
 

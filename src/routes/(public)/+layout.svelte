@@ -12,7 +12,7 @@
 </script>
 
 <div class="flex min-h-screen flex-col bg-background text-foreground">
-  <PublicNavbar settings={data.settings} profile={data.profile} />
+  <PublicNavbar settings={data.settings} />
   <main class="flex-1">
     {@render children?.()}
   </main>

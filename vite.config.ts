@@ -12,7 +12,7 @@ export default defineConfig({
   plugins: [
     tailwindcss(),
     sveltekit({
-      adapter: useNodeAdapterLocally ? nodeAdapter() : vercelAdapter()
+      adapter: useNodeAdapterLocally ? nodeAdapter() : vercelAdapter({ regions: ['sin1'] })
     })
   ]
 });

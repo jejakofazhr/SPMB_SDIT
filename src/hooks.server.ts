@@ -6,8 +6,39 @@ import { getRoleHomePath } from '#lib/config/status-registry';
 import { canAccessAdminPath, isStaffRole, isSupabaseConfigured } from '#lib/server/supabase';
 import type { Database } from '#lib/types/database.types';
 
+const publicPageRoutes = new Set([
+  '/(public)',
+  '/(public)/profil',
+  '/(public)/guru',
+  '/(public)/berita',
+  '/(public)/berita/[slug]',
+  '/(public)/agendas',
+  '/(public)/unduhan',
+  '/(public)/prestasi',
+  '/(public)/ekstrakurikuler',
+  '/(public)/galeri',
+  '/(public)/spmb'
+]);
+
+async function isSuccessfulPageData(response: Response): Promise<boolean> {
+  if (!response.headers.get('content-type')?.startsWith('application/json')) return false;
+  try {
+    // SvelteKit can serialize a redirect or a failed load in a 200 data response.
+    const result = await response.clone().json();
+    return result.type === 'data' && Array.isArray(result.nodes) &&
+      result.nodes.every((node: { type: string } | null) =>
+        node === null || node.type === 'data' || node.type === 'skip'
+      );
+  } catch {
+    return false;
+  }
+}
+
 const supabaseHandle: Handle = async ({ event, resolve }) => {
   const configured = isSupabaseConfigured();
+  const routeId = event.route.id;
+  // These CMS pages always use the anonymous RLS policies and render the same content for every visitor.
+  const publicPage = routeId !== null && publicPageRoutes.has(routeId);
   event.locals.supabaseConfigured = configured;
   event.locals.hasAuthCookie = false;
 
@@ -17,7 +48,7 @@ const supabaseHandle: Handle = async ({ event, resolve }) => {
   }
 
   const storageKey = `sb-${new URL(PUBLIC_SUPABASE_URL).hostname.split('.')[0]}-auth-token`;
-  event.locals.hasAuthCookie = event.cookies.getAll().some(({ name, value }) => Boolean(value) && (
+  event.locals.hasAuthCookie = !publicPage && event.cookies.getAll().some(({ name, value }) => Boolean(value) && (
     name === storageKey || (name.startsWith(`${storageKey}.`) && /^\d+$/.test(name.slice(storageKey.length + 1)))
   ));
   const authHeaders = new Headers();
@@ -27,8 +58,9 @@ const supabaseHandle: Handle = async ({ event, resolve }) => {
     {
       cookieOptions: { name: storageKey },
       cookies: {
-        getAll: () => event.cookies.getAll(),
+        getAll: () => publicPage ? [] : event.cookies.getAll(),
         setAll: (cookiesToSet, headers) => {
+          if (publicPage) return;
           cookiesToSet.forEach(({ name, value, options }) => {
             event.cookies.set(name, value, { ...options, path: '/' });
           });
@@ -47,6 +79,18 @@ const supabaseHandle: Handle = async ({ event, resolve }) => {
     authHeaders.set('cache-control', 'private, no-store');
   }
   authHeaders.forEach((value, key) => response.headers.set(key, value));
+
+  if (
+    publicPage && (event.request.method === 'GET' || event.request.method === 'HEAD') &&
+    response.status === 200 && !response.headers.has('set-cookie') &&
+    (event.isDataRequest ? await isSuccessfulPageData(response) : !response.headers.has('cache-control'))
+  ) {
+    const includesAvailability = routeId === '/(public)' || routeId === '/(public)/spmb';
+    response.headers.set('cache-control', 'public, max-age=0, must-revalidate');
+    response.headers.set('vercel-cdn-cache-control', includesAvailability
+      ? 'public, s-maxage=10'
+      : 'public, s-maxage=60, stale-while-revalidate=120');
+  }
   return response;
 };
 

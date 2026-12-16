@@ -1,5 +1,6 @@
 <script lang="ts">
   import { page } from '$app/state';
+  import { onMount } from 'svelte';
   import {
     Building2,
     GraduationCap,
@@ -12,15 +13,30 @@
   import { Button } from '#lib/components/ui/button';
   import { SCHOOL_IDENTITY } from '#lib/config/navigation';
   import type { ResolvedSiteSettings } from '#lib/server/services/cms.service';
-  import type { Profile } from '#lib/types/database.types';
+  import type { UserRole } from '#lib/types/database.types';
 
   interface Props {
     settings: ResolvedSiteSettings;
-    profile: Profile | null;
   }
 
-  let { settings, profile }: Props = $props();
+  let { settings }: Props = $props();
   let mobileMenuOpen = $state(false);
+  let role = $state<UserRole | null>(null);
+
+  onMount(() => {
+    const controller = new AbortController();
+    fetch('/api/session/navigation', { signal: controller.signal })
+      .then(async (response) => {
+        if (response.ok) {
+          const session: { role: UserRole | null } = await response.json();
+          if (!controller.signal.aborted) role = session.role;
+        }
+      })
+      .catch(() => {
+        // The sign-in link remains usable if the session request fails.
+      });
+    return () => controller.abort();
+  });
 
   const primaryLinks = [
     { label: 'Beranda', href: '/' },
@@ -39,10 +55,10 @@
   ];
 
   const portalHref = $derived(
-    profile ? (profile.role === 'student' ? '/portal' : '/admin') : '/login'
+    role ? (role === 'student' ? '/portal' : '/admin') : '/login'
   );
   const portalLabel = $derived(
-    profile ? (profile.role === 'student' ? 'Portal Saya' : 'Dashboard') : 'Masuk'
+    role ? (role === 'student' ? 'Portal Saya' : 'Dashboard') : 'Masuk'
   );
 
   function isActive(href: string): boolean {
@@ -84,6 +100,7 @@
       {#each primaryLinks as link}
         <a
           href={link.href}
+          data-sveltekit-preload-data={link.href === '/spmb' ? 'tap' : 'hover'}
           aria-current={isActive(link.href) ? 'page' : undefined}
           class={`inline-flex min-h-10 items-center rounded-lg px-3 text-sm font-semibold transition-colors ${
             isActive(link.href)
@@ -107,7 +124,7 @@
     </div>
 
     <div class="flex items-center gap-2 lg:hidden">
-      <Button href="/spmb" variant="cta" size="sm" class="min-h-10 px-3 text-xs">SPMB</Button>
+      <Button href="/spmb" data-sveltekit-preload-data="tap" variant="cta" size="sm" class="min-h-10 px-3 text-xs">SPMB</Button>
       <button
         type="button"
         onclick={() => {
@@ -137,6 +154,7 @@
         {#each [...primaryLinks, ...drawerExtraLinks] as link}
           <a
             href={link.href}
+            data-sveltekit-preload-data="tap"
             aria-current={isActive(link.href) ? 'page' : undefined}
             onclick={() => {
               mobileMenuOpen = false;
@@ -183,6 +201,7 @@
   <div class="grid grid-cols-4">
     <a
       href="/"
+      data-sveltekit-preload-data="tap"
       aria-current={isActive('/') ? 'page' : undefined}
       class={`flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold ${
         isActive('/') ? 'text-primary' : 'text-muted-foreground'
@@ -193,6 +212,7 @@
     </a>
     <a
       href="/profil"
+      data-sveltekit-preload-data="tap"
       aria-current={isActive('/profil') ? 'page' : undefined}
       class={`flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold ${
         isActive('/profil') ? 'text-primary' : 'text-muted-foreground'
@@ -203,6 +223,7 @@
     </a>
     <a
       href="/spmb"
+      data-sveltekit-preload-data="tap"
       aria-current={isActive('/spmb') ? 'page' : undefined}
       class={`flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold ${
         isActive('/spmb') ? 'text-primary' : 'text-muted-foreground'
